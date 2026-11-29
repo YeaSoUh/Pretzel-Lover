@@ -165,6 +165,24 @@ pub async fn previous_page(
         anyhow::bail!("no text display component in the container")
     };
 
+    let another_button_disabled = if let Component::ActionRow(action_row) = container
+        .components
+        .get(container.components.len() - 1)
+        .ok_or_else(|| anyhow::anyhow!("No component in the container"))?
+    {
+        if let Component::Button(button) = action_row
+            .components
+            .get(1)
+            .ok_or_else(|| anyhow::anyhow!("No component in the action row"))?
+        {
+            button.disabled
+        } else {
+            anyhow::bail!("no button component in the action row")
+        }
+    } else {
+        anyhow::bail!("no text display component in the container")
+    };
+
     let salaries = search_salaries(&bank_account, page).await?;
 
     if let Some(ref salaries) = salaries
@@ -181,7 +199,7 @@ pub async fn previous_page(
                         page.into(),
                         salaries,
                         true,
-                        Utc::now() > timestamp,
+                        Utc::now() > timestamp || another_button_disabled,
                         timestamp,
                         &user_id,
                     )])
@@ -287,6 +305,24 @@ pub async fn next_page(
         anyhow::bail!("no text display component in the container")
     };
 
+    let another_button_disabled = if let Component::ActionRow(action_row) = container
+        .components
+        .get(container.components.len() - 1)
+        .ok_or_else(|| anyhow::anyhow!("No component in the container"))?
+    {
+        if let Component::Button(button) = action_row
+            .components
+            .get(0)
+            .ok_or_else(|| anyhow::anyhow!("No component in the action row"))?
+        {
+            button.disabled
+        } else {
+            anyhow::bail!("no button component in the action row")
+        }
+    } else {
+        anyhow::bail!("no text display component in the container")
+    };
+
     let salaries = search_salaries(&bank_account, page + 1).await?;
 
     if let Some(ref salaries) = salaries
@@ -302,7 +338,7 @@ pub async fn next_page(
                     .components([salaries_list_container(
                         page.into(),
                         salaries,
-                        Utc::now() > timestamp,
+                        Utc::now() > timestamp || another_button_disabled,
                         true,
                         timestamp,
                         &user_id,

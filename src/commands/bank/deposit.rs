@@ -1,14 +1,44 @@
 use std::{str::FromStr, sync::Arc};
 
 use tracing::instrument;
-use twilight_model::application::interaction::{Interaction, application_command::CommandData};
+use twilight_model::{
+    application::interaction::{
+        Interaction,
+        application_command::{CommandData, CommandOptionValue},
+        message_component::MessageComponentInteractionData,
+        modal::{ModalInteractionComponent, ModalInteractionData},
+    },
+    channel::message::{
+        Component,
+        component::{ButtonStyle, Container, SeparatorSpacingSize, TextInput, TextInputStyle},
+    },
+    id::{
+        Id,
+        marker::{MessageMarker, UserMarker},
+    },
+};
+use twilight_util::builder::{
+    interaction_response::ModalBuilder,
+    message::{
+        ActionRowBuilder, ButtonBuilder, ContainerBuilder, LabelBuilder, SeparatorBuilder,
+        TextDisplayBuilder,
+    },
+};
 
-use crate::{AppState, commands::{bank::db::connection::get_bank_account, defer, respond}};
+use crate::{
+    AppState, commands::{
+        bank::db::{
+            connection::{edit_bank_account_instruction, get_bank_account, update_bank_row_query_instruction}, internal_types::{BankAccount, BankData, DbTransaction},
+        }, defer, respond,
+    }, helpers::cash::Cash,
+};
 
-enum Bank {
+#[derive(Debug)]
+pub enum Bank {
     NA,
     Aeusvane,
     Iratha,
+    Athenaeum,
 }
 
 impl FromStr for Bank {
@@ -19,7 +49,8 @@ impl FromStr for Bank {
             name if name.contains("NA") || name.contains("New Astruxia") => Ok(Bank::NA),
             name if name.contains("Auesvane") => Ok(Bank::Aeusvane),
             name if name.contains("Iratha") => Ok(Bank::Iratha),
-            _ => Err(anyhow::anyhow!("Invalid bank"))
+            name if name.contains("Athenaeum") => Ok(Bank::Athenaeum),
+            _ => Err(anyhow::anyhow!("Invalid bank")),
         }
     }
 }
@@ -36,9 +67,19 @@ impl std::fmt::Display for Bank {
             }
             Bank::Aeusvane => write!(f, "Aeusvane")?,
             Bank::Iratha => write!(f, "Iratha")?,
+            Bank::Athenaeum => write!(f, "Athenaeum")?,
         }
 
         write!(f, " Bank")
+    }
+}
+
+impl Bank {
+    pub fn get_max_rows(&self) -> i32 {
+        match self {
+            Bank::NA => 2,
+            _ => 1,
+        }
     }
 }
 
@@ -48,7 +89,12 @@ pub async fn run(
     event: Interaction,
     data: CommandData,
 ) -> anyhow::Result<()> {
-    defer(state.clone(), &event, event.authorizing_integration_owners.guild.is_none()).await?;
+    defer(
+        state.clone(),
+        &event,
+        event.authorizing_integration_owners.guild.is_none(),
+    )
+    .await?;
 
     let user_id = event
         .author_id()
@@ -57,6 +103,28 @@ pub async fn run(
     if data.options.is_empty() {
         anyhow::bail!("No options")
     }
+
+    let mut bank = None;
+
+    for option in &data.options {
+        match (&*option.name, &option.value) {
+            ("bank", CommandOptionValue::String(bank2)) => {
+                bank = Some(bank2.clone());
+            }
+            _ => {}
+        }
+    }
+    let bank = match bank
+        .ok_or_else(|| anyhow::anyhow!("No bank option"))?
+        .parse::<Bank>()
+    {
+        Ok(bank) => bank,
+        Err(e) => {
+            respond(state.clone(), &event.token, "Invalid bank").await?;
+
+            return Err(e);
+        }
+    };
 
     let bank_account = match get_bank_account(user_id).await? {
         Some(bank) => bank,
@@ -82,5 +150,251 @@ pub async fn run(
         return Ok(());
     }
 
+    let bankdata: BankData = DbTransaction::new(vec![
+        update_bank_row_query_instruction(&bank, bank.get_max_rows() as usize, None).await?,
+    ])
+    .run()
+    .await?
+    .into_rows()
+    .ok_or_else(|| anyhow::anyhow!("No rows"))?
+    .next()
+    .await?
+    .ok_or_else(|| anyhow::anyhow!("No row"))?
+    .try_into()?;
+
+    state
+        .client
+        .create_message(state.configs.orders_channel)
+        .components(&[
+            TextDisplayBuilder::new("<@1574742806226796645>")
+                .build()
+                .into(),
+            deposit_container(user_id, None, bank, bankdata.changed_row as i32, false).into(),
+        ])
+        .await?;
+
+    respond(state.clone(), &event.token, "Order has been placed").await?;
+
     Ok(())
+}
+
+pub async fn pay_button(
+    state: Arc<AppState>,
+    event: Interaction,
+    _data: MessageComponentInteractionData,
+) -> anyhow::Result<()> {
+    let modal_id = format!(
+        "deposit_modal:{}",
+        event
+            .message
+            .ok_or_else(|| anyhow::anyhow!("No message related to the button component"))?
+            .id
+    );
+    let modal = ModalBuilder::new(
+        &modal_id,
+        "Deposit",
+        [
+            Component::Label(
+                LabelBuilder::new(
+                    "Amount of uranium",
+                    Component::TextInput(TextInput {
+                    id: Some(0),
+                    custom_id: "amount".to_string(),
+                    max_length: Some(2000),
+                    min_length: Some(1),
+                    required: Some(true),
+                    style: TextInputStyle::Short,
+                    placeholder: None,
+                    #[allow(deprecated)] // can't make a textinput without a deprecated label
+                    label: None,
+                    value: None,
+                }),
+                )
+                .description("Input how many uranium there is")
+                .build(),
+            ),
+            Component::TextDisplay(
+                TextDisplayBuilder::new("# Extra Info:\nType 0 if there is nothing").build(),
+            ),
+        ],
+    )
+    .build();
+
+    state
+        .client
+        .interaction(state.application_id)
+        .create_response(event.id, &event.token, &modal)
+        .await?;
+
+    Ok(())
+}
+
+pub async fn modal(
+    state: Arc<AppState>,
+    event: Interaction,
+    data: ModalInteractionData,
+) -> anyhow::Result<()> {
+    defer(state.clone(), &event, true).await?;
+    
+    let mut amount_uranium = "";
+
+    for component in &data.components {
+        match component {
+            ModalInteractionComponent::Label(sub_comp) => match &*sub_comp.component {
+                ModalInteractionComponent::TextInput(val) => match &val.custom_id {
+                    str if str == "amount" => {
+                        amount_uranium = &val.value;
+                    }
+                    _ => {}
+                },
+                _ => continue,
+            },
+            _ => continue,
+        }
+    }
+
+    let amount_uranium = match amount_uranium.parse::<i32>() {
+        Ok(amount) => {
+            if amount <= 0 {
+                state
+                    .client
+                    .interaction(state.application_id)
+                    .update_response(&event.token)
+                    .content(Some("invalid amount"))
+                    .await?;
+
+                return Ok(());
+            }
+            amount
+        },
+        Err(e) => {
+            state
+                .client
+                .interaction(state.application_id)
+                .update_response(&event.token)
+                .content(Some("invalid amount"))
+                .await?;
+
+            return Err(e.into());
+        }
+    };
+
+    let message_id = if let Some((_before, after)) = data.custom_id.split_once(":") {
+        after.parse::<Id<MessageMarker>>()?
+    } else {
+        anyhow::bail!("No message id in custom id")
+    };
+    let order_message = state
+        .client
+        .message(state.configs.orders_channel, message_id)
+        .await?
+        .model()
+        .await?;
+
+    let container = if let Component::Container(container) = order_message
+        .components
+        .get(0)
+        .ok_or_else(|| anyhow::anyhow!("No components"))?
+    {
+        container
+    } else {
+        anyhow::bail!("Not a container component")
+    };
+
+    if let Some(Component::TextDisplay(_)) = container.components.last() {
+        state
+            .client
+            .interaction(state.application_id)
+            .update_response(&event.token)
+            .content(Some("Already claimed"))
+            .await?;
+
+        return Ok(());
+    }
+
+    let (bank, row, customer) = if let Component::TextDisplay(text) = container
+        .components
+        .get(0)
+        .ok_or_else(|| anyhow::anyhow!("No component in the container"))?
+    {
+        (
+            text.content.split_once("Bank: ").and_then(|(_, rest)| rest.split_once('\n')).map(|(bank, _)| bank).ok_or_else(|| anyhow::anyhow!("missing bank"))?.parse::<Bank>()?,
+            text.content.split_once("Row: ").and_then(|(_, rest)| rest.split_once('\n')).map(|(row, _)| row).ok_or_else(|| anyhow::anyhow!("missing row"))?.parse::<i32>()?,
+            text.content.split_once("By: <@").and_then(|(_, rest)| rest.split_once('>')).and_then(|(id, _)| id.parse::<u64>().ok()).and_then(Id::<UserMarker>::new_checked).ok_or_else(|| anyhow::anyhow!("missing user"))?,
+        )
+    } else {
+        anyhow::bail!("no text display component in the container")
+    };
+
+    let bank_account = get_bank_account(customer).await?.ok_or_else(|| anyhow::anyhow!("No bank account"))?;
+    let new_bank_account = BankAccount {
+        account_id: bank_account.account_id,
+        amount: bank_account.amount + (Cash::from_whole(amount_uranium as i64).ok_or_else(|| anyhow::anyhow!("overflow"))?.checked_div_int(3).unwrap_or(Cash::from_raw(0))),
+        frozen: bank_account.frozen
+    };
+
+    DbTransaction::new(vec![
+        edit_bank_account_instruction(&new_bank_account).await?,
+        update_bank_row_query_instruction(&bank, bank.get_max_rows() as usize, Some(row as i8)).await?,
+    ]).run().await?;
+
+    state
+        .client
+        .update_message(state.configs.orders_channel, message_id)
+        .components(Some(&[deposit_container(customer, Some(event.author_id().ok_or_else(|| anyhow::anyhow!("No author id"))?), bank, row, true).into()]))
+        .await?;
+
+    state
+        .client
+        .interaction(state.application_id)
+        .update_response(&event.token)
+        .content(Some("Everything went successfully!"))
+        .await?;
+    
+    Ok(())
+}
+
+fn deposit_container(
+    customer: Id<UserMarker>,
+    banker: Option<Id<UserMarker>>,
+    bank: Bank,
+    row: i32,
+    button_disabled: bool,
+) -> Container {
+    let mut builder = ContainerBuilder::new()
+        .accent_color(Some(2191335))
+        .spoiler(false)
+        .component(
+            TextDisplayBuilder::new(format!(
+                "## Bank order\nBank: {}\nRow: {}\nBy: <@{}>",
+                bank, row, customer
+            ))
+            .build(),
+        )
+        .component(
+            SeparatorBuilder::new()
+                .divider(true)
+                .spacing(SeparatorSpacingSize::Large)
+                .build(),
+        )
+        .component(
+            ActionRowBuilder::new()
+                .component(
+                    ButtonBuilder::new(ButtonStyle::Success)
+                        .label("Close & Pay")
+                        .disabled(button_disabled)
+                        .custom_id("pay")
+                        .build(),
+                )
+                .build(),
+        );
+
+    if let Some(banker_id) = banker
+        && button_disabled
+    {
+        builder = builder
+            .component(TextDisplayBuilder::new(format!("-# Claimed by <@{}>", banker_id)).build());
+    }
+
+    builder.build()
 }

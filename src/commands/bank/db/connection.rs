@@ -9,10 +9,15 @@ use turso::Builder;
 use twilight_model::id::{Id, marker::UserMarker};
 
 use crate::{
-    commands::bank::db::internal_types::{BankAccount, BankAccounts, Salaries, Salary}, db::{
+    commands::bank::{
+        db::internal_types::{BankAccount, BankAccounts, Banks, Salaries, Salary},
+        deposit::Bank,
+    },
+    db::{
         helpers::execute,
         types::{DatabaseStruct, DbInstruction},
-    }, helpers::cash::Cash,
+    },
+    helpers::cash::Cash,
 };
 
 static DB: OnceLock<DatabaseStruct> = OnceLock::new();
@@ -407,4 +412,112 @@ pub async fn transfer_pretzels_instruction(
             params: to_turso_params,
         },
     ])
+}
+
+#[instrument(err)]
+pub async fn update_bank_row_query_instruction(
+    bank: &Bank,
+    max_rows: usize,
+    row_to_remove: Option<i8>,
+) -> anyhow::Result<DbInstruction> {
+    let table_name = "banks";
+    let rows_busy_col = "rows_busy";
+
+    let (sql, query_values) = match row_to_remove {
+        None => {
+            let next_row_expr = || {
+                sea_query::Expr::cust(format!(
+                    r#"array_length("{table_name}"."{rows_busy_col}") + 1"#
+                ))
+            };
+
+            let append_without_dups = sea_query::CaseStatement::new()
+                .case(
+                    sea_query::Expr::expr(sea_query::Func::cust("array_contains").args([
+                        sea_query::Expr::col((Banks::Table, Banks::RowsBusy)).into(),
+                        next_row_expr(),
+                    ])),
+                    sea_query::Expr::val(Option::<i64>::None),
+                )
+                .finally(sea_query::Func::cust("array_append").args([
+                    sea_query::Expr::col((Banks::Table, Banks::RowsBusy)).into(),
+                    next_row_expr(),
+                ]));
+
+            let columns = vec![Banks::Name, Banks::RowsBusy, Banks::MaxRows];
+            let values: Vec<sea_query::Expr> = vec![
+                bank.to_string().into(),
+                "[]".into(),
+                (max_rows as i64).into(),
+            ];
+
+            sea_query::Query::insert()
+                .into_table(Banks::Table)
+                .columns(columns)
+                .values(values)?
+                .on_conflict(
+                    sea_query::OnConflict::column(Banks::Name)
+                        .value(Banks::RowsBusy, append_without_dups)
+                        .to_owned(),
+                )
+                .returning(sea_query::ReturningClause::Exprs(vec![
+                    sea_query::Expr::col(Banks::Name).into(),
+                    sea_query::Expr::col(Banks::RowsBusy).into(),
+                    sea_query::Expr::col(Banks::MaxRows).into(),
+                    sea_query::Expr::cust(format!(
+                        r#""{rows_busy_col}"[array_length("{rows_busy_col}")] AS "changed_row""#
+                    )),
+                ]))
+                .build(sea_query::SqliteQueryBuilder)
+        }
+        Some(target) => {
+            let target_row = target as i64;
+
+            let remove_strict = sea_query::CaseStatement::new()
+                .case(
+                    sea_query::Expr::expr(sea_query::Func::cust("array_contains").args([
+                        sea_query::Expr::col(Banks::RowsBusy).into(),
+                        sea_query::Expr::val(target_row),
+                    ])),
+                    sea_query::Func::cust("array_remove").args([
+                        sea_query::Expr::col(Banks::RowsBusy).into(),
+                        sea_query::Expr::val(target_row),
+                    ]),
+                )
+                .finally(sea_query::Expr::val(Option::<i64>::None));
+
+            sea_query::Query::update()
+                .table(Banks::Table)
+                .value(Banks::RowsBusy, remove_strict)
+                .and_where(sea_query::Expr::col(Banks::Name).eq(bank.to_string()))
+                .returning(sea_query::ReturningClause::Exprs(vec![
+                    sea_query::Expr::col(Banks::Name).into(),
+                    sea_query::Expr::col(Banks::RowsBusy).into(),
+                    sea_query::Expr::col(Banks::MaxRows).into(),
+                    sea_query::Expr::val(target_row).into(),
+                ]))
+                .build(sea_query::SqliteQueryBuilder)
+        }
+    };
+
+    let turso_params: Vec<turso::Value> = query_values
+        .into_iter()
+        .map(|v| {
+            Ok(match v {
+                sea_query::Value::Int(Some(i)) => turso::Value::Integer(i as i64),
+                sea_query::Value::BigInt(Some(i)) => turso::Value::Integer(i),
+                sea_query::Value::BigUnsigned(Some(i)) => turso::Value::Integer(i64::try_from(i)?),
+                sea_query::Value::Double(Some(f)) => turso::Value::Real(f),
+                sea_query::Value::String(Some(s)) => turso::Value::Text(s),
+                sea_query::Value::Bool(Some(b)) => turso::Value::Integer(b as i64),
+                sea_query::Value::Bytes(Some(b)) => turso::Value::Blob(b),
+                other => anyhow::bail!("unsupported sea query value:\n{other:?}"),
+            })
+        })
+        .collect::<anyhow::Result<_>>()?;
+
+    Ok(DbInstruction::Execute {
+        execute: Cow::Owned(sql),
+        params: turso_params,
+    })
 }

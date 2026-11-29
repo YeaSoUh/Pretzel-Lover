@@ -10,7 +10,7 @@ use twilight_util::builder::message::{ContainerBuilder, SeparatorBuilder, TextDi
 use uuid::Uuid;
 
 use crate::{
-    commands::bank::db::connection::{get_bank_account, get_db, transfer_pretzels_instruction}, db::{
+    commands::bank::{db::connection::{get_bank_account, get_db, transfer_pretzels_instruction}, deposit::Bank}, db::{
         helpers::execute,
         types::{DbInstruction, DbResults},
     }, helpers::cash::Cash,
@@ -65,7 +65,7 @@ impl ComponentV2Logger for BankAccount {
                     TextDisplayBuilder::new(format!("Account ID: {}", self.account_id)).build(),
                 )
                 .component(SeparatorBuilder::new().build())
-                .component(TextDisplayBuilder::new(format!("Amount: {:#}", self.amount)).build())
+                .component(TextDisplayBuilder::new(format!("Amount: {}", self.amount)).build())
                 .component(SeparatorBuilder::new().build())
                 .component(TextDisplayBuilder::new(format!("Frozen: {}", self.frozen)).build())
                 .build(),
@@ -338,5 +338,50 @@ impl TryFrom<Row> for Payment {
 
     fn try_from(row: Row) -> Result<Self, Self::Error> {
         Payment::try_from(&row)
+    }
+}
+
+#[derive(sea_query::Iden, Debug)]
+pub(in crate::commands::bank::db) enum Banks {
+    Table,
+    Name,
+    RowsBusy,
+    MaxRows,
+}
+
+pub struct BankData {
+    pub name: Bank,
+    pub rows_busy: Vec<i8>,
+    pub max_rows: usize,
+    pub changed_row: usize,
+}
+
+impl TryFrom<&Row> for BankData {
+    type Error = anyhow::Error;
+
+    fn try_from(row: &Row) -> Result<Self, Self::Error> {
+        let mut idx = 0;
+        let mut next = || {
+            let i = idx;
+            idx += 1;
+            i
+        };
+
+        Ok(
+            BankData {
+                name: row.get_value(next())?.as_text().ok_or_else(|| anyhow::anyhow!("No text"))?.parse()?,
+                rows_busy: serde_json::from_str(row.get_value(next())?.as_text().ok_or_else(|| anyhow::anyhow!("No array"))?)?,
+                max_rows: *row.get_value(next())?.as_integer().ok_or_else(|| anyhow::anyhow!("No int"))? as usize,
+                changed_row: *row.get_value(next())?.as_integer().ok_or_else(|| anyhow::anyhow!("No int"))? as usize,
+            }
+        )
+    }
+}
+
+impl TryFrom<Row> for BankData {
+    type Error = anyhow::Error;
+
+    fn try_from(row: Row) -> Result<Self, Self::Error> {
+        BankData::try_from(&row)
     }
 }

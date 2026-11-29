@@ -8,12 +8,15 @@ use twilight_model::{
     },
     channel::message::MessageFlags,
 };
+use twilight_util::builder::embed::{EmbedBuilder, EmbedFieldBuilder};
 
 use crate::{
-    AppState, commands::{
+    AppState,
+    commands::{
         bank::db::internal_types::{ComponentV2Logger, Payment},
         defer, respond,
-    }, helpers::cash::Cash,
+    },
+    helpers::cash::Cash,
 };
 
 #[instrument(skip_all, err)]
@@ -22,7 +25,7 @@ pub async fn run(
     event: Interaction,
     data: CommandData,
 ) -> anyhow::Result<()> {
-    defer(state.clone(), &event, event.authorizing_integration_owners.guild.is_none()).await?;
+    defer(state.clone(), &event, false).await?;
 
     let user_id_from = event
         .author_id()
@@ -84,12 +87,22 @@ pub async fn run(
         .components(&[payment.to_component()])
         .await?;
 
-    respond(
-        state.clone(),
-        &event.token,
-        &format!("Successfully sent {} magells", payment.amount),
-    )
-    .await?;
+    let mut embed_builder = EmbedBuilder::new()
+        .color(0x2ECC71)
+        .field(EmbedFieldBuilder::new("From", format!("<@{user_id_from}>")).inline())
+        .field(EmbedFieldBuilder::new("To", format!("<@{user_id_to}>")).inline())
+        .field(EmbedFieldBuilder::new("Amount", format!("{amount_to_transfer}")).inline());
+
+    if let Some(reason) = &payment.reason {
+        embed_builder = embed_builder.field(EmbedFieldBuilder::new("Reason", reason));
+    }
+
+    state
+        .client
+        .interaction(state.application_id)
+        .create_followup(&event.token)
+        .embeds(&[embed_builder.validate()?.build()])
+        .await?;
 
     Ok(())
 }

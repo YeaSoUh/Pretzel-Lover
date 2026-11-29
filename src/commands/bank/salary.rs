@@ -1,6 +1,3 @@
-// it's empty
-// edit: now it's not
-
 use std::sync::Arc;
 
 use tracing::instrument;

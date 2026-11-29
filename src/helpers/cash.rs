@@ -1,6 +1,6 @@
 use std::fmt;
 use std::iter::Sum;
-use std::ops::{Add, AddAssign, Mul, Neg, Sub, SubAssign};
+use std::ops::{Add, AddAssign, Div, Mul, Neg, Sub, SubAssign};
 use std::str::FromStr;
 
 use sea_query::{ArrayType, ColumnType, Value, ValueType, ValueTypeErr};
@@ -10,6 +10,19 @@ const SCALE: i64 = 100;
 /// Fixed-point decimal with exactly 2 fractional digits, stored as i64 hundredths.
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Default)]
 pub struct Cash(i64);
+
+fn div_round(n: i128, d: i128) -> Option<i64> {
+    if d == 0 {
+        return None;
+    }
+    let (q, r) = (n / d, n % d);
+    let q = if r.abs() * 2 >= d.abs() {
+        if (n < 0) != (d < 0) { q - 1 } else { q + 1 }
+    } else {
+        q
+    };
+    <i64 as TryFrom<i128>>::try_from(q).ok()
+}
 
 impl Cash {
     pub const ZERO: Self = Self(0);
@@ -82,19 +95,36 @@ impl Cash {
     /// Covers percentages (`15, 100`), splitting (`1, n`), tax, etc.
     /// Uses i128 internally so the intermediate product can't overflow.
     pub fn checked_mul_ratio(self, num: i64, den: i64) -> Option<Self> {
-        if den == 0 {
-            return None;
-        }
-        let n = i128::from(self.0) * i128::from(num);
-        let d = i128::from(den);
-        let (q, r) = (n / d, n % d);
-        let q = if r.abs() * 2 >= d.abs() {
-            // Round away from zero: direction depends on the sign of the true quotient.
-            if (n < 0) != (d < 0) { q - 1 } else { q + 1 }
-        } else {
-            q
-        };
-        <i64 as TryFrom<i128>>::try_from(q).ok().map(Self)
+        div_round(i128::from(self.0) * i128::from(num), i128::from(den)).map(Self)
+    }
+
+    /// Cash / Cash -> Cash, rounded. `10.00 / 4.00 = 2.50`, `1.00 / 3.00 = 0.33`.
+    pub fn checked_div(self, rhs: Self) -> Option<Self> {
+        div_round(i128::from(self.0) * i128::from(SCALE), i128::from(rhs.0)).map(Self)
+    }
+
+    /// Cash / integer -> Cash, rounded. `10.00 / 3 = 3.33`.
+    pub fn checked_div_int(self, d: i64) -> Option<Self> {
+        div_round(i128::from(self.0), i128::from(d)).map(Self)
+    }
+
+    /// Whole number of times `rhs` fits in `self`, truncated.
+    /// Use this for "how many can I afford", not `/`.
+    pub const fn checked_count(self, rhs: Self) -> Option<i64> {
+        self.0.checked_div(rhs.0)
+    }
+
+    pub fn split(self, n: usize) -> Option<Vec<Self>> {
+        let n = <i64 as TryFrom<usize>>::try_from(n)
+            .ok()
+            .filter(|&n| n > 0)?;
+        let (base, rem) = (self.0 / n, self.0 % n);
+        let step = rem.signum();
+        Some(
+            (0..n)
+                .map(|i| Self(base + if i < rem.abs() { step } else { 0 }))
+                .collect(),
+        )
     }
 }
 
@@ -118,6 +148,14 @@ impl Neg for Cash {
     type Output = Self;
     fn neg(self) -> Self {
         self.checked_neg().expect("Cash negation overflowed")
+    }
+}
+
+impl Div for Cash {
+    type Output = Self;
+    fn div(self, rhs: Self) -> Self {
+        self.checked_div(rhs)
+            .expect("Cash division by zero or overflowed")
     }
 }
 
