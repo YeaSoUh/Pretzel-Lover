@@ -26,11 +26,17 @@ use twilight_util::builder::{
 };
 
 use crate::{
-    AppState, commands::{
+    AppState,
+    commands::{
         bank::db::{
-            connection::{edit_bank_account_instruction, get_bank_account, update_bank_row_query_instruction}, internal_types::{BankAccount, BankData, DbTransaction},
-        }, defer, respond,
-    }, helpers::cash::Cash,
+            connection::{
+                edit_bank_account_instruction, get_bank_account, update_bank_row_query_instruction,
+            },
+            internal_types::{BankAccount, BankData, DbTransaction},
+        },
+        defer, respond,
+    },
+    helpers::cash::Cash,
 };
 
 #[derive(Debug)]
@@ -178,6 +184,7 @@ pub async fn run(
     Ok(())
 }
 
+#[instrument(err, skip_all)]
 pub async fn pay_button(
     state: Arc<AppState>,
     event: Interaction,
@@ -229,13 +236,14 @@ pub async fn pay_button(
     Ok(())
 }
 
+#[instrument(err, skip_all)]
 pub async fn modal(
     state: Arc<AppState>,
     event: Interaction,
     data: ModalInteractionData,
 ) -> anyhow::Result<()> {
     defer(state.clone(), &event, true).await?;
-    
+
     let mut amount_uranium = "";
 
     for component in &data.components {
@@ -253,21 +261,9 @@ pub async fn modal(
         }
     }
 
-    let amount_uranium = match amount_uranium.parse::<i32>() {
-        Ok(amount) => {
-            if amount <= 0 {
-                state
-                    .client
-                    .interaction(state.application_id)
-                    .update_response(&event.token)
-                    .content(Some("invalid amount"))
-                    .await?;
-
-                return Ok(());
-            }
-            amount
-        },
-        Err(e) => {
+    let amount_uranium = match amount_uranium.trim().parse::<i32>() {
+        Ok(amount) if amount > 0 => amount,
+        other => {
             state
                 .client
                 .interaction(state.application_id)
@@ -275,7 +271,10 @@ pub async fn modal(
                 .content(Some("invalid amount"))
                 .await?;
 
-            return Err(e.into());
+            return match other {
+                Err(e) => Err(e.into()),
+                Ok(amount) => Err(anyhow::anyhow!("amount must be positive, got {amount}")),
+            };
         }
     };
 
@@ -318,30 +317,65 @@ pub async fn modal(
         .ok_or_else(|| anyhow::anyhow!("No component in the container"))?
     {
         (
-            text.content.split_once("Bank: ").and_then(|(_, rest)| rest.split_once('\n')).map(|(bank, _)| bank).ok_or_else(|| anyhow::anyhow!("missing bank"))?.parse::<Bank>()?,
-            text.content.split_once("Row: ").and_then(|(_, rest)| rest.split_once('\n')).map(|(row, _)| row).ok_or_else(|| anyhow::anyhow!("missing row"))?.parse::<i32>()?,
-            text.content.split_once("By: <@").and_then(|(_, rest)| rest.split_once('>')).and_then(|(id, _)| id.parse::<u64>().ok()).and_then(Id::<UserMarker>::new_checked).ok_or_else(|| anyhow::anyhow!("missing user"))?,
+            text.content
+                .split_once("Bank: ")
+                .and_then(|(_, rest)| rest.split_once('\n'))
+                .map(|(bank, _)| bank)
+                .ok_or_else(|| anyhow::anyhow!("missing bank"))?
+                .parse::<Bank>()?,
+            text.content
+                .split_once("Row: ")
+                .and_then(|(_, rest)| rest.split_once('\n'))
+                .map(|(row, _)| row)
+                .ok_or_else(|| anyhow::anyhow!("missing row"))?
+                .parse::<i32>()?,
+            text.content
+                .split_once("By: <@")
+                .and_then(|(_, rest)| rest.split_once('>'))
+                .and_then(|(id, _)| id.parse::<u64>().ok())
+                .and_then(Id::<UserMarker>::new_checked)
+                .ok_or_else(|| anyhow::anyhow!("missing user"))?,
         )
     } else {
         anyhow::bail!("no text display component in the container")
     };
 
-    let bank_account = get_bank_account(customer).await?.ok_or_else(|| anyhow::anyhow!("No bank account"))?;
+    let bank_account = get_bank_account(customer)
+        .await?
+        .ok_or_else(|| anyhow::anyhow!("No bank account"))?;
     let new_bank_account = BankAccount {
         account_id: bank_account.account_id,
-        amount: bank_account.amount + (Cash::from_whole(amount_uranium as i64).ok_or_else(|| anyhow::anyhow!("overflow"))?.checked_div_int(3).unwrap_or(Cash::from_raw(0))),
-        frozen: bank_account.frozen
+        amount: bank_account.amount
+            + (Cash::from_whole(amount_uranium as i64)
+                .ok_or_else(|| anyhow::anyhow!("overflow"))?
+                .checked_div_int(3)
+                .unwrap_or(Cash::from_raw(0))),
+        frozen: bank_account.frozen,
     };
 
     DbTransaction::new(vec![
         edit_bank_account_instruction(&new_bank_account).await?,
-        update_bank_row_query_instruction(&bank, bank.get_max_rows() as usize, Some(row as i8)).await?,
-    ]).run().await?;
+        update_bank_row_query_instruction(&bank, bank.get_max_rows() as usize, Some(row as i8))
+            .await?,
+    ])
+    .run()
+    .await?;
 
     state
         .client
         .update_message(state.configs.orders_channel, message_id)
-        .components(Some(&[deposit_container(customer, Some(event.author_id().ok_or_else(|| anyhow::anyhow!("No author id"))?), bank, row, true).into()]))
+        .components(Some(&[deposit_container(
+            customer,
+            Some(
+                event
+                    .author_id()
+                    .ok_or_else(|| anyhow::anyhow!("No author id"))?,
+            ),
+            bank,
+            row,
+            true,
+        )
+        .into()]))
         .await?;
 
     state
@@ -350,7 +384,7 @@ pub async fn modal(
         .update_response(&event.token)
         .content(Some("Everything went successfully!"))
         .await?;
-    
+
     Ok(())
 }
 
