@@ -36,10 +36,10 @@ pub struct Configs {
     token: String,
     users_blacklist: Vec<Id<UserMarker>>,
     logging_channel: Id<ChannelMarker>,
-    #[allow(dead_code)]
     orders_channel: Id<ChannelMarker>,
     database_url: String,
     stickers: Vec<(String, String)>,
+    banks: Vec<(String, String)>,
     message_replies: HashMap<String, String>,
 }
 

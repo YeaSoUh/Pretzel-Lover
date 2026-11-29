@@ -274,6 +274,20 @@ pub fn get_commands(configs: &Configs) -> anyhow::Result<Vec<Command>> {
         .integration_types(vec![ApplicationIntegrationType::GuildInstall, ApplicationIntegrationType::UserInstall])
         .validate()?
         .build(),
+        CommandBuilder::new(
+            "deposit",
+            "Exchange uranium for magells",
+            CommandType::ChatInput,
+        )
+        .option(
+            StringBuilder::new("bank", "Which bank to sell at")
+                .required(true)
+                .choices(configs.banks.clone()),
+        )
+        .contexts(vec![InteractionContextType::Guild])
+        .integration_types(vec![ApplicationIntegrationType::GuildInstall])
+        .validate()?
+        .build(),
     ])
 }
 
@@ -307,6 +321,7 @@ pub async fn cmd_handler(
         "salary" => commands::bank::salary::run(state, event, data).await,
         "salaries" => commands::bank::salaries_list::run(state, event, data).await,
         "remove_salary" => commands::bank::remove_salary::run(state, event, data).await,
+        "deposit" => commands::bank::deposit::run(state, event, data).await,
         // discontinued too
         // "channel_manager" => todo!(),
         // "kitty" => todo!(),
@@ -333,6 +348,7 @@ pub async fn modal_handler(
         id if id.starts_with("edit_modal") => {
             commands::pretzel::edit::modal(state, event, data).await
         }
+        id if id.starts_with("deposit_modal") => commands::bank::deposit::modal(state, event, data).await,
         _ => unreachable!("Non existent modal"),
     };
 
@@ -351,6 +367,7 @@ pub async fn message_component_handler(
     let result = match data.custom_id.as_str() {
         "previous_page" => commands::bank::salaries_list::previous_page(state, event, data).await,
         "next_page" => commands::bank::salaries_list::next_page(state, event, data).await,
+        "pay" => commands::bank::deposit::pay_button(state, event, data).await,
         _ => unreachable!("Non existent message component"),
     };
 
