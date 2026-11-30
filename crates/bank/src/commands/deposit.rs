@@ -250,7 +250,7 @@ pub async fn modal(
     }
 
     let amount_uranium = match amount_uranium.trim().parse::<i32>() {
-        Ok(amount) if amount > 0 => amount,
+        Ok(amount) if amount >= 0 => amount,
         other => {
             state
                 .client
@@ -347,7 +347,16 @@ pub async fn modal(
             .await?,
     ])
     .run()
-    .await?;
+    .await?
+    .into_inner()
+    .into_iter()
+    .nth(1)
+    .ok_or_else(|| anyhow::anyhow!("Didn't find row_query_instruction"))?
+    .into_rows()
+    .ok_or_else(|| anyhow::anyhow!("Didn't find Rows"))?
+    .next()
+    .await?
+    .ok_or_else(|| anyhow::anyhow!("Bank not found when removing row"))?;
 
     state
         .client
