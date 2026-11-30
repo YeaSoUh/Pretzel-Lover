@@ -160,7 +160,7 @@ pub async fn run(
         .create_message(state.configs.orders_channel)
         .flags(MessageFlags::IS_COMPONENTS_V2)
         .components(&[
-            TextDisplayBuilder::new("<@1574742806226796645>")
+            TextDisplayBuilder::new("<@&1574742806226796645>")
                 .build()
                 .into(),
             deposit_container(user_id, None, bank, bankdata.changed_row as i32, false).into(),
@@ -280,7 +280,7 @@ pub async fn modal(
 
     let container = if let Component::Container(container) = order_message
         .components
-        .get(0)
+        .get(1)
         .ok_or_else(|| anyhow::anyhow!("No components"))?
     {
         container
