@@ -438,7 +438,7 @@ pub async fn update_bank_row_query_instruction(
             let columns = vec![Banks::Name, Banks::RowsBusy, Banks::MaxRows];
             let values: Vec<sea_query::Expr> = vec![
                 bank.to_string().into(),
-                sea_query::Expr::cust("ARRAY[]"),
+                sea_query::Expr::cust("ARRAY"),
                 (max_rows as i64).into(),
             ];
 
