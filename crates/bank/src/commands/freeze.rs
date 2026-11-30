@@ -1,5 +1,6 @@
 use std::sync::Arc;
 
+use common::{AppState, defer, respond};
 use tracing::instrument;
 use twilight_model::{
     application::interaction::{
@@ -9,15 +10,7 @@ use twilight_model::{
     id::Id,
 };
 
-use crate::{
-    AppState, commands::{
-        bank::db::{
-            connection::{edit_bank_account_instruction, get_bank_account},
-            internal_types::{BankAccount, DbTransaction},
-        },
-        defer, respond,
-    }, helpers::cash::Cash,
-};
+use crate::db::{connection::{edit_bank_account_instruction, get_bank_account}, internal_types::{BankAccount, DbTransaction}};
 
 #[instrument(skip_all, err)]
 pub async fn run(
@@ -45,7 +38,6 @@ pub async fn run(
     }
 
     let mut user_id = None;
-    let mut amount_to_remove = None;
 
     if data.options.is_empty() {
         anyhow::bail!("No options")
@@ -56,28 +48,29 @@ pub async fn run(
             ("user", CommandOptionValue::User(user_id2)) => {
                 user_id = Some(user_id2.clone());
             }
-            ("amount", CommandOptionValue::Integer(amount)) => {
-                amount_to_remove = Some(amount.clone());
-            }
             _ => {}
         }
     }
     let user_id = user_id.ok_or_else(|| anyhow::anyhow!("Missing user option"))?;
-    let amount_to_remove =
-        amount_to_remove.ok_or_else(|| anyhow::anyhow!("Missing amount option"))?;
 
-    let old_bank_account = get_bank_account(user_id)
-        .await?
-        .ok_or_else(|| anyhow::anyhow!("The bank account doesn't exist"))?;
+    let old_bank_account = match get_bank_account(user_id).await? {
+        Some(bank) => bank,
+        None => {
+            respond(
+                state.clone(),
+                &event.token,
+                "You or the user you picked has no bank account registered",
+            )
+            .await?;
 
-    if old_bank_account.frozen {
-        anyhow::bail!("The account is frozen")
-    }
+            return Ok(());
+        }
+    };
 
     let new_bank_account = BankAccount {
         account_id: user_id,
-        amount: old_bank_account.amount - Cash::from_whole(amount_to_remove).ok_or_else(|| anyhow::anyhow!("Overflow"))?,
-        frozen: old_bank_account.frozen,
+        amount: old_bank_account.amount,
+        frozen: !old_bank_account.frozen,
     };
     DbTransaction::new(vec![
         edit_bank_account_instruction(&new_bank_account).await?,
@@ -88,7 +81,7 @@ pub async fn run(
     respond(
         state.clone(),
         &event.token,
-        "Successfully removed ~~pretzels~~ magells",
+        "The bank account has been frozen or unfrozen",
     )
     .await?;
 

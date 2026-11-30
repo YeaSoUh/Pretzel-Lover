@@ -1,9 +1,10 @@
 use std::sync::Arc;
 
+use common::{AppState, defer, respond};
 use tracing::instrument;
 use twilight_model::application::interaction::{Interaction, application_command::CommandData};
 
-use crate::{AppState, commands::{bank::db::connection::get_bank_account, defer, respond}};
+use crate::db::connection::get_bank_account;
 
 #[instrument(skip_all, err)]
 pub async fn run(

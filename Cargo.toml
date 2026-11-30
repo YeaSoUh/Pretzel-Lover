@@ -4,12 +4,14 @@ version = "0.1.0"
 edition = "2024"
 license = "GPL-3.0-or-later"
 
-[dependencies]
+[workspace]
+members = ["crates/*"]
+
+[workspace.dependencies]
 tokio = { version = "1", features = ["rt-multi-thread", "macros", "sync", "signal", "time"] }
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"
 anyhow = "1"
-rustls = { version = "0.23", features = ["ring"] }
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }
 twilight-model = "0.18"
@@ -17,11 +19,28 @@ twilight-http = { version = "0.18", features = ["simd-json"] }
 twilight-gateway = { version = "0.18", features = ["simd-json"] }
 twilight-util = { version = "0.18", features = ["builder"] }
 turso = "0.9.0-pre.5"
-chrono = "0.4"
 sea-query = { version = "1.0", features = ["derive", "backend-sqlite"] }
 uuid = { version = "1.29", features = ["v4", "v7"] }
+db = { path = "crates/db" }
+common = { path = "crates/common" }
+
+[dependencies]
+tokio.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+anyhow.workspace = true
+rustls = { version = "0.23", features = ["ring"] }
+tracing.workspace = true
+tracing-subscriber.workspace = true
+twilight-model.workspace = true
+twilight-http.workspace = true
+twilight-gateway.workspace = true
+twilight-util.workspace = true
+uuid.workspace = true
 dashmap = "6.2"
 reqwest = { version = "0.13", default-features = false, features = ["rustls-no-provider", "http2", "system-proxy"] }
+bank = { path = "crates/bank" }
+common.workspace = true
 
 [registry]
 global-min-publish-age = "2 days"

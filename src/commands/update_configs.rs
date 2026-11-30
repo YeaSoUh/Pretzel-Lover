@@ -1,5 +1,6 @@
 use std::sync::Arc;
 
+use common::{AppState, defer};
 use tracing::instrument;
 use twilight_model::{
     application::interaction::{Interaction, application_command::CommandData},
@@ -7,7 +8,7 @@ use twilight_model::{
     id::Id,
 };
 
-use crate::{AppState, commands, helpers::sync_configs::update_configs};
+use crate::helpers::sync_configs::update_configs;
 
 #[instrument(skip_all, err)]
 pub async fn run(
@@ -15,7 +16,7 @@ pub async fn run(
     event: Interaction,
     _data: CommandData,
 ) -> anyhow::Result<()> {
-    commands::defer(state.clone(), &event, true).await?;
+    defer(state.clone(), &event, true).await?;
 
     if event
         .author_id()

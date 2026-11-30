@@ -1,3 +1,5 @@
+use bank::db::internal_types::ComponentV2Logger;
+use common::AppState;
 use dashmap::DashMap;
 use std::{
     fmt::Debug,
@@ -28,13 +30,7 @@ use twilight_util::builder::{
 };
 use uuid::Uuid;
 
-use crate::{
-    AppState,
-    commands::{
-        bank::db::internal_types::ComponentV2Logger,
-        pretzel::helpers::purge::{Expiring, purge},
-    },
-};
+use crate::commands::pretzel::helpers::purge::{Expiring, purge};
 
 struct EditResult<'a> {
     user: &'a User,

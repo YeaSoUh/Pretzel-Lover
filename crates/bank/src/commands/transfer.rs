@@ -1,5 +1,7 @@
 use std::sync::Arc;
 
+use common::{AppState, defer, respond};
+use db::helpers::cash::Cash;
 use tracing::instrument;
 use twilight_model::{
     application::interaction::{
@@ -10,14 +12,7 @@ use twilight_model::{
 };
 use twilight_util::builder::embed::{EmbedBuilder, EmbedFieldBuilder};
 
-use crate::{
-    AppState,
-    commands::{
-        bank::db::internal_types::{ComponentV2Logger, Payment},
-        defer, respond,
-    },
-    helpers::cash::Cash,
-};
+use crate::db::internal_types::{ComponentV2Logger, Payment};
 
 #[instrument(skip_all, err)]
 pub async fn run(

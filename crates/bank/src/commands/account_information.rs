@@ -1,5 +1,6 @@
 use std::sync::Arc;
 
+use common::{AppState, defer, respond};
 use tracing::instrument;
 use twilight_model::{
     application::interaction::{
@@ -9,13 +10,7 @@ use twilight_model::{
     channel::message::MessageFlags,
 };
 
-use crate::{
-    AppState,
-    commands::{
-        bank::db::{connection::get_bank_account, internal_types::ComponentV2Logger},
-        defer, respond,
-    },
-};
+use crate::db::{connection::get_bank_account, internal_types::ComponentV2Logger};
 
 #[instrument(skip_all, err)]
 pub async fn run(

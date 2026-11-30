@@ -1,6 +1,7 @@
 use std::time::Duration;
 
 use chrono::{DateTime, NaiveDateTime, Utc};
+use db::{helpers::{cash::Cash, execute}, types::{DbInstruction, DbResults}};
 use turso::Row;
 use twilight_model::{
     channel::message::Component,
@@ -9,12 +10,7 @@ use twilight_model::{
 use twilight_util::builder::message::{ContainerBuilder, SeparatorBuilder, TextDisplayBuilder};
 use uuid::Uuid;
 
-use crate::{
-    commands::bank::{db::connection::{get_bank_account, get_db, transfer_pretzels_instruction}, deposit::Bank}, db::{
-        helpers::execute,
-        types::{DbInstruction, DbResults},
-    }, helpers::cash::Cash,
-};
+use crate::{commands::deposit::Bank, db::connection::{get_bank_account, get_db, transfer_pretzels_instruction}};
 
 pub trait ComponentV2Logger {
     fn to_component(&self) -> Component;
@@ -39,7 +35,7 @@ impl DbTransaction {
 }
 
 #[derive(sea_query::Iden)]
-pub(in crate::commands::bank::db) enum BankAccounts {
+pub(crate) enum BankAccounts {
     Table,
     AccountId,
     Amount,
@@ -108,7 +104,7 @@ impl TryFrom<Row> for BankAccount {
 }
 
 #[derive(sea_query::Iden)]
-pub(in crate::commands::bank::db) enum Salaries {
+pub(crate) enum Salaries {
     Table,
     Id,
     FromAccount,
@@ -342,7 +338,7 @@ impl TryFrom<Row> for Payment {
 }
 
 #[derive(sea_query::Iden, Debug)]
-pub(in crate::commands::bank::db) enum Banks {
+pub(crate) enum Banks {
     Table,
     Name,
     RowsBusy,

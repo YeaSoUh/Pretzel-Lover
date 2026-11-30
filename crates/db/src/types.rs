@@ -8,7 +8,7 @@ use std::{
 use turso::{Connection, Database, Rows, Value, transaction::Transaction};
 
 pub struct DatabaseStruct {
-    pub(crate) database: Arc<Database>,
+    pub database: Arc<Database>,
 }
 
 impl DatabaseStruct {

@@ -1,5 +1,6 @@
 use std::sync::Arc;
 
+use common::{AppState, defer};
 use tracing::instrument;
 use twilight_http::request::AuditLogReason;
 use twilight_model::{
@@ -8,15 +9,13 @@ use twilight_model::{
     id::{Id, marker::RoleMarker},
 };
 
-use crate::{AppState, commands};
-
 #[instrument(skip_all, err)]
 pub async fn run(
     state: Arc<AppState>,
     event: Interaction,
     data: CommandData,
 ) -> anyhow::Result<()> {
-    commands::defer(state.clone(), &event, true).await?;
+    defer(state.clone(), &event, true).await?;
 
     let member = event
         .member

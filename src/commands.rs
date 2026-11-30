@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use twilight_http::{Response, response::marker::EmptyBody};
+use common::{AppState, Configs};
 use twilight_model::{
     application::{
         command::{Command, CommandType},
@@ -9,56 +9,17 @@ use twilight_model::{
             message_component::MessageComponentInteractionData, modal::ModalInteractionData,
         },
     },
-    channel::message::MessageFlags,
-    http::interaction::InteractionResponseData,
     oauth::ApplicationIntegrationType,
 };
 use twilight_util::builder::command::{
     BooleanBuilder, ChannelBuilder, CommandBuilder, IntegerBuilder, StringBuilder, UserBuilder,
 };
 
-use crate::{AppState, Configs, commands};
+use crate::commands;
 
 pub mod add_role_employee;
-pub mod bank;
-//pub mod edit;
-//pub mod get;
 pub mod pretzel;
-//pub mod remove;
-//pub mod search;
 pub mod update_configs;
-
-pub async fn defer(
-    state: Arc<AppState>,
-    event: &Interaction,
-    ephemeral: bool,
-) -> Result<Response<EmptyBody>, twilight_http::Error> {
-    let ephemeral = ephemeral.then(|| MessageFlags::EPHEMERAL);
-
-    state
-        .client
-        .interaction(state.application_id)
-        .create_response(
-            event.id,
-            &event.token,
-            &twilight_model::http::interaction::InteractionResponse {
-                kind: twilight_model::http::interaction::InteractionResponseType::DeferredChannelMessageWithSource,
-                data: Some(InteractionResponseData {flags: ephemeral, ..Default::default()}),
-            },
-        )
-        .await
-}
-
-pub async fn respond(state: Arc<AppState>, token: &str, content: &str) -> anyhow::Result<()> {
-    state
-        .client
-        .interaction(state.application_id)
-        .create_followup(&token)
-        .content(content)
-        .await?;
-
-    Ok(())
-}
 
 pub fn get_commands(configs: &Configs) -> anyhow::Result<Vec<Command>> {
     Ok(vec![
@@ -308,20 +269,18 @@ pub async fn cmd_handler(
         "Sentence to Morgoft" => commands::pretzel::morgoft::run(state, event, data).await,
         "Add Employee Role" => commands::add_role_employee::run(state, event, data).await,
         "update_configs" => commands::update_configs::run(state, event, data).await,
-        "balance" => commands::bank::balance::run(state, event, data).await,
-        "add_magells" => commands::bank::add_pretzels::run(state, event, data).await,
-        "remove_magells" => commands::bank::remove_pretzels::run(state, event, data).await,
-        "freeze_bank_account" => commands::bank::freeze::run(state, event, data).await,
-        "register_bank_account" => commands::bank::register::run(state, event, data).await,
-        "delete_bank_account" => commands::bank::delete_account::run(state, event, data).await,
-        "user_bank_information" => {
-            commands::bank::account_information::run(state, event, data).await
-        }
-        "transfer" => commands::bank::transfer::run(state, event, data).await,
-        "salary" => commands::bank::salary::run(state, event, data).await,
-        "salaries" => commands::bank::salaries_list::run(state, event, data).await,
-        "remove_salary" => commands::bank::remove_salary::run(state, event, data).await,
-        "deposit" => commands::bank::deposit::run(state, event, data).await,
+        "balance" => bank::commands::balance::run(state, event, data).await,
+        "add_magells" => bank::commands::add_pretzels::run(state, event, data).await,
+        "remove_magells" => bank::commands::remove_pretzels::run(state, event, data).await,
+        "freeze_bank_account" => bank::commands::freeze::run(state, event, data).await,
+        "register_bank_account" => bank::commands::register::run(state, event, data).await,
+        "delete_bank_account" => bank::commands::delete_account::run(state, event, data).await,
+        "user_bank_information" => bank::commands::account_information::run(state, event, data).await,
+        "transfer" => bank::commands::transfer::run(state, event, data).await,
+        "salary" => bank::commands::salary::run(state, event, data).await,
+        "salaries" => bank::commands::salaries_list::run(state, event, data).await,
+        "remove_salary" => bank::commands::remove_salary::run(state, event, data).await,
+        "deposit" => bank::commands::deposit::run(state, event, data).await,
         // discontinued too
         // "channel_manager" => todo!(),
         // "kitty" => todo!(),
@@ -348,7 +307,7 @@ pub async fn modal_handler(
         id if id.starts_with("edit_modal") => {
             commands::pretzel::edit::modal(state, event, data).await
         }
-        id if id.starts_with("deposit_modal") => commands::bank::deposit::modal(state, event, data).await,
+        id if id.starts_with("deposit_modal") => bank::commands::deposit::modal(state, event, data).await,
         _ => unreachable!("Non existent modal"),
     };
 
@@ -365,9 +324,9 @@ pub async fn message_component_handler(
     data: MessageComponentInteractionData,
 ) -> anyhow::Result<()> {
     let result = match data.custom_id.as_str() {
-        "previous_page" => commands::bank::salaries_list::previous_page(state, event, data).await,
-        "next_page" => commands::bank::salaries_list::next_page(state, event, data).await,
-        "pay" => commands::bank::deposit::pay_button(state, event, data).await,
+        "previous_page" => bank::commands::salaries_list::previous_page(state, event, data).await,
+        "next_page" => bank::commands::salaries_list::next_page(state, event, data).await,
+        "pay" => bank::commands::deposit::pay_button(state, event, data).await,
         _ => unreachable!("Non existent message component"),
     };
 

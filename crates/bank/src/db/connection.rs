@@ -3,22 +3,13 @@ use std::{
     sync::{Arc, OnceLock},
 };
 
+use db::{helpers::{cash::Cash, execute}, types::{DatabaseStruct, DbInstruction}};
 use sea_query::ExprTrait;
 use tracing::instrument;
 use turso::Builder;
 use twilight_model::id::{Id, marker::UserMarker};
 
-use crate::{
-    commands::bank::{
-        db::internal_types::{BankAccount, BankAccounts, Banks, Salaries, Salary},
-        deposit::Bank,
-    },
-    db::{
-        helpers::execute,
-        types::{DatabaseStruct, DbInstruction},
-    },
-    helpers::cash::Cash,
-};
+use crate::{commands::deposit::Bank, db::internal_types::{BankAccount, BankAccounts, Banks, Salaries, Salary}};
 
 static DB: OnceLock<DatabaseStruct> = OnceLock::new();
 

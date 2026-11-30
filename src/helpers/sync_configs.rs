@@ -1,11 +1,10 @@
 use std::sync::Arc;
 
+use common::AppState;
 use tokio::sync::{
     OnceCell,
     watch::{self, Receiver, Sender},
 };
-
-use crate::AppState;
 
 static RECEIVER: OnceCell<Receiver<Arc<AppState>>> = OnceCell::const_new();
 static SENDER: OnceCell<Sender<Arc<AppState>>> = OnceCell::const_new();

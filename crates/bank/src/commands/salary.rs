@@ -1,20 +1,14 @@
 use std::sync::Arc;
 
+use common::{AppState, defer, respond};
+use db::helpers::cash::Cash;
 use tracing::instrument;
 use twilight_model::application::interaction::{
     Interaction,
     application_command::{CommandData, CommandOptionValue},
 };
 
-use crate::{
-    AppState, commands::{
-        bank::db::{
-            connection::edit_salary_instruction,
-            internal_types::{DbTransaction, Salary},
-        },
-        defer, respond,
-    }, helpers::cash::Cash,
-};
+use crate::db::{connection::edit_salary_instruction, internal_types::{DbTransaction, Salary}};
 
 #[instrument(skip_all, err)]
 pub async fn run(

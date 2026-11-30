@@ -3,6 +3,7 @@
 
 use std::sync::Arc;
 
+use common::{AppState, defer, respond};
 use tracing::instrument;
 use twilight_model::application::interaction::{
     Interaction,
@@ -10,13 +11,7 @@ use twilight_model::application::interaction::{
 };
 use uuid::Uuid;
 
-use crate::{
-    AppState,
-    commands::{
-        bank::db::{connection::remove_salary_instruction, internal_types::DbTransaction},
-        defer, respond,
-    },
-};
+use crate::db::{connection::remove_salary_instruction, internal_types::DbTransaction};
 
 #[instrument(skip_all, err)]
 pub async fn run(

@@ -1,12 +1,12 @@
 pub mod commands;
-pub mod db;
 pub mod helpers;
 
 mod message;
 
-use std::{collections::HashMap, sync::Arc};
+use std::sync::Arc;
 
-use serde::Deserialize;
+use bank::db::{connection::establish_database, salary::establish_salaries};
+use common::{AppState, Configs};
 use tokio::{signal, sync::watch};
 use tracing::instrument;
 use tracing_subscriber::EnvFilter;
@@ -17,38 +17,9 @@ use twilight_http::Client;
 use twilight_model::{
     application::interaction::InteractionData,
     gateway::payload::incoming::InteractionCreate,
-    id::{
-        Id,
-        marker::{ApplicationMarker, ChannelMarker, UserMarker},
-    },
 };
 
-use crate::{
-    commands::{
-        bank::db::{connection::establish_database, salary::establish_salaries},
-        get_commands,
-    },
-    helpers::sync_configs::{get_receiver, set_watch},
-};
-
-#[derive(Deserialize, Clone, Debug)]
-pub struct Configs {
-    token: String,
-    users_blacklist: Vec<Id<UserMarker>>,
-    logging_channel: Id<ChannelMarker>,
-    orders_channel: Id<ChannelMarker>,
-    database_url: String,
-    stickers: Vec<(String, String)>,
-    banks: Vec<(String, String)>,
-    message_replies: HashMap<String, String>,
-}
-
-#[derive(Clone, Debug)]
-pub struct AppState {
-    client: Arc<Client>,
-    configs: Arc<Configs>,
-    application_id: Id<ApplicationMarker>,
-}
+use crate::{commands::get_commands, helpers::sync_configs::{get_receiver, set_watch}};
 
 #[tokio::main]
 async fn main() -> anyhow::Result<()> {

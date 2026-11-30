@@ -1,8 +1,10 @@
+pub mod cash;
+
 use std::time::Duration;
 use tracing::instrument;
 use turso::{Connection, Error, transaction::TransactionBehavior};
 
-use crate::db::types::{DbInstruction, DbResults};
+use crate::types::{DbInstruction, DbResults};
 
 const MAX_ATTEMPTS: u64 = 10;
 

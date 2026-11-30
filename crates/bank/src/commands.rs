@@ -11,5 +11,3 @@ pub mod salaries_list;
 pub mod salary;
 pub mod deposit;
 pub mod transfer;
-
-pub mod db;

@@ -1,6 +1,7 @@
 use std::sync::Arc;
 
 use chrono::{DateTime, Utc};
+use common::{AppState, defer, respond};
 use tracing::instrument;
 use twilight_model::{
     application::interaction::{
@@ -20,16 +21,7 @@ use twilight_util::builder::{
     },
 };
 
-use crate::{
-    AppState,
-    commands::{
-        bank::db::{
-            connection::{get_bank_account, search_salaries},
-            internal_types::Salary,
-        },
-        defer, respond,
-    },
-};
+use crate::db::{connection::{get_bank_account, search_salaries}, internal_types::Salary};
 
 #[instrument(skip_all, err)]
 pub async fn run(
