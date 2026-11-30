@@ -42,10 +42,10 @@ impl FromStr for Bank {
 
     fn from_str(s: &str) -> Result<Self, Self::Err> {
         match s.to_lowercase() {
-            name if name.contains("NA") || name.contains("New Astruxia") => Ok(Bank::NA),
-            name if name.contains("Auesvane") => Ok(Bank::Aeusvane),
-            name if name.contains("Iratha") => Ok(Bank::Iratha),
-            name if name.contains("Athenaeum") => Ok(Bank::Athenaeum),
+            name if name.contains("new astruxia") => Ok(Bank::NA),
+            name if name.contains("aeusvane") => Ok(Bank::Aeusvane),
+            name if name.contains("iratha") => Ok(Bank::Iratha),
+            name if name.contains("athenaeum") => Ok(Bank::Athenaeum),
             _ => Err(anyhow::anyhow!("Invalid bank")),
         }
     }
