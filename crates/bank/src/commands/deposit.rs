@@ -9,12 +9,9 @@ use twilight_model::{
         application_command::{CommandData, CommandOptionValue},
         message_component::MessageComponentInteractionData,
         modal::{ModalInteractionComponent, ModalInteractionData},
-    },
-    channel::message::{
-        Component,
-        component::{ButtonStyle, Container, SeparatorSpacingSize, TextInput, TextInputStyle},
-    },
-    id::{
+    }, channel::message::{
+        Component, MessageFlags, component::{ButtonStyle, Container, SeparatorSpacingSize, TextInput, TextInputStyle},
+    }, id::{
         Id,
         marker::{MessageMarker, UserMarker},
     },
@@ -161,6 +158,7 @@ pub async fn run(
     state
         .client
         .create_message(state.configs.orders_channel)
+        .flags(MessageFlags::IS_COMPONENTS_V2)
         .components(&[
             TextDisplayBuilder::new("<@1574742806226796645>")
                 .build()
