@@ -509,8 +509,8 @@ pub async fn update_bank_row_query_instruction(
         })
         .collect::<anyhow::Result<_>>()?;
 
-    Ok(DbInstruction::Execute {
-        execute: Cow::Owned(sql),
+    Ok(DbInstruction::Query {
+        query: Cow::Owned(sql),
         params: turso_params,
     })
 }
