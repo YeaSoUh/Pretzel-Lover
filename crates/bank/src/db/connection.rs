@@ -449,6 +449,7 @@ pub async fn update_bank_row_query_instruction(
                 .on_conflict(
                     sea_query::OnConflict::column(Banks::Name)
                         .value(Banks::RowsBusy, append_without_dups)
+                        .update_column(Banks::MaxRows)
                         .to_owned(),
                 )
                 .returning(sea_query::ReturningClause::Exprs(vec![
@@ -497,6 +498,7 @@ pub async fn update_bank_row_query_instruction(
             Ok(match v {
                 sea_query::Value::Int(Some(i)) => turso::Value::Integer(i as i64),
                 sea_query::Value::BigInt(Some(i)) => turso::Value::Integer(i),
+                sea_query::Value::BigInt(None) => turso::Value::Null,
                 sea_query::Value::BigUnsigned(Some(i)) => turso::Value::Integer(i64::try_from(i)?),
                 sea_query::Value::Double(Some(f)) => turso::Value::Real(f),
                 sea_query::Value::String(Some(s)) => turso::Value::Text(s),
