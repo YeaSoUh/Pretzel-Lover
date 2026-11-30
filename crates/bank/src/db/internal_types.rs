@@ -366,7 +366,7 @@ impl TryFrom<&Row> for BankData {
         Ok(
             BankData {
                 name: row.get_value(next())?.as_text().ok_or_else(|| anyhow::anyhow!("No text"))?.parse()?,
-                rows_busy: serde_json::from_str(row.get_value(next())?.as_text().ok_or_else(|| anyhow::anyhow!("No array"))?)?,
+                rows_busy: serde_json::from_str(&row.get_value(next())?.as_text().ok_or_else(|| anyhow::anyhow!("No array"))?.replace('{', "[").replace('}', "]"))?,
                 max_rows: *row.get_value(next())?.as_integer().ok_or_else(|| anyhow::anyhow!("No int"))? as usize,
                 changed_row: *row.get_value(next())?.as_integer().ok_or_else(|| anyhow::anyhow!("No int"))? as usize,
             }
