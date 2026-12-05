@@ -30,7 +30,7 @@ async fn main() -> anyhow::Result<()> {
         )
         .init();
 
-    rustls::crypto::ring::default_provider()
+    rustls::crypto::aws_lc_rs::default_provider()
         .install_default()
         .unwrap();
 
