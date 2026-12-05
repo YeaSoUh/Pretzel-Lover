@@ -1,7 +1,7 @@
 use std::sync::Arc;
 
-use chrono::{DateTime, Utc};
 use common::{AppState, defer, respond};
+use jiff::{SignedDuration, Timestamp};
 use tracing::instrument;
 use twilight_model::{
     application::interaction::{
@@ -67,7 +67,7 @@ pub async fn run(
             return Ok(());
         }
     };
-    let expiration_date = Utc::now() + chrono::Duration::minutes(5);
+    let expiration_date = Timestamp::now() + SignedDuration::from_mins(5);
 
     state
         .client
@@ -143,16 +143,14 @@ pub async fn previous_page(
         .get(1)
         .ok_or_else(|| anyhow::anyhow!("No component in the container"))?
     {
-        chrono::DateTime::from_timestamp(
+        jiff::Timestamp::from_second(
             text.content
                 .strip_prefix("Expires in <t:")
                 .ok_or_else(|| anyhow::anyhow!("No \"Expires in <t:\" prefix"))?
                 .strip_suffix(":R>")
-                .ok_or_else(|| anyhow::anyhow!("No \":R>\" suffifx"))?
+                .ok_or_else(|| anyhow::anyhow!("No \":R>\" suffix"))?
                 .parse::<i64>()?,
-            0,
-        )
-        .ok_or_else(|| anyhow::anyhow!("Invalid timestamp"))?
+        )?
     } else {
         anyhow::bail!("no text display component in the container")
     };
@@ -178,7 +176,7 @@ pub async fn previous_page(
     let salaries = search_salaries(&bank_account, page).await?;
 
     if let Some(ref salaries) = salaries
-        && (page <= 1 || Utc::now() > timestamp)
+        && (page <= 1 || Timestamp::now() > timestamp)
     {
         state
             .client
@@ -191,7 +189,7 @@ pub async fn previous_page(
                         page.into(),
                         salaries,
                         true,
-                        Utc::now() > timestamp || another_button_disabled,
+                        Timestamp::now() > timestamp || another_button_disabled,
                         timestamp,
                         &user_id,
                     )])
@@ -283,16 +281,14 @@ pub async fn next_page(
         .get(1)
         .ok_or_else(|| anyhow::anyhow!("No component in the container"))?
     {
-        chrono::DateTime::from_timestamp(
+        jiff::Timestamp::from_second(
             text.content
                 .strip_prefix("Expires in <t:")
                 .ok_or_else(|| anyhow::anyhow!("No \"Expires in <t:\" prefix"))?
                 .strip_suffix(":R>")
-                .ok_or_else(|| anyhow::anyhow!("No \":R>\" suffifx"))?
+                .ok_or_else(|| anyhow::anyhow!("No \":R>\" suffix"))?
                 .parse::<i64>()?,
-            0,
-        )
-        .ok_or_else(|| anyhow::anyhow!("Invalid timestamp"))?
+        )?
     } else {
         anyhow::bail!("no text display component in the container")
     };
@@ -318,7 +314,7 @@ pub async fn next_page(
     let salaries = search_salaries(&bank_account, page + 1).await?;
 
     if let Some(ref salaries) = salaries
-        && (page <= 1 || Utc::now() > timestamp)
+        && (page <= 1 || Timestamp::now() > timestamp)
     {
         state
             .client
@@ -330,7 +326,7 @@ pub async fn next_page(
                     .components([salaries_list_container(
                         page.into(),
                         salaries,
-                        Utc::now() > timestamp || another_button_disabled,
+                        Timestamp::now() > timestamp || another_button_disabled,
                         true,
                         timestamp,
                         &user_id,
@@ -373,7 +369,7 @@ fn salaries_list_container(
     salaries: &Vec<Salary>,
     previous_page_disabled: bool,
     next_page_disabled: bool,
-    expiration_date: DateTime<Utc>,
+    expiration_date: Timestamp,
     owner: &Id<UserMarker>,
 ) -> Container {
     let mut builder = ContainerBuilder::new()
@@ -381,7 +377,7 @@ fn salaries_list_container(
         .spoiler(false)
         .component(TextDisplayBuilder::new("## Salaries").build())
         .component(
-            TextDisplayBuilder::new(format!("Expires in <t:{}:R>", expiration_date.timestamp()))
+            TextDisplayBuilder::new(format!("Expires in <t:{}:R>", expiration_date))
                 .build(),
         )
         .component(TextDisplayBuilder::new(format!("Page {}", page)).build())
@@ -399,7 +395,7 @@ fn salaries_list_container(
                 salary.amount.whole(),
                 salary.to_account,
                 salary.interval_hours,
-                salary.run_at.timestamp(),
+                salary.run_at,
                 salary.id.to_string()
             ),
             _ => format!(
@@ -407,7 +403,7 @@ fn salaries_list_container(
                 salary.amount.whole(),
                 salary.from_account,
                 salary.interval_hours,
-                salary.run_at.timestamp()
+                salary.run_at
             ),
         };
 

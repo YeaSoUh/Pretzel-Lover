@@ -18,4 +18,4 @@ uuid.workspace = true
 db.workspace = true
 common.workspace = true
 tokio.workspace = true
-chrono = "0.4"
+jiff = "1.1"

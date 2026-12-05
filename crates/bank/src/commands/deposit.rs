@@ -70,7 +70,8 @@ impl std::fmt::Display for Bank {
 impl Bank {
     pub fn get_max_rows(&self) -> i32 {
         match self {
-            Bank::NA => 2,
+            Bank::NA => 6,
+            Bank::Athenaeum => 5,
             _ => 1,
         }
     }

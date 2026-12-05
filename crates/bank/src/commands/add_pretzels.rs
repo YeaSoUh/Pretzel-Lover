@@ -10,8 +10,12 @@ use twilight_model::{
     },
     id::Id,
 };
+use twilight_util::builder::embed::EmbedBuilder;
 
-use crate::db::{connection::{edit_bank_account_instruction, get_bank_account}, internal_types::{BankAccount, DbTransaction}};
+use crate::db::{
+    connection::{edit_bank_account_instruction, get_bank_account},
+    internal_types::{BankAccount, DbTransaction},
+};
 
 #[instrument(skip_all, err)]
 pub async fn run(
@@ -25,13 +29,16 @@ pub async fn run(
         .member
         .as_ref()
         .ok_or_else(|| anyhow::anyhow!("Not a member"))?;
+    let author_id = event
+        .author_id()
+        .ok_or_else(|| anyhow::anyhow!("No author id"))?;
     let user_roles = &user.roles;
 
     if (!user_roles.contains(&Id::new(1410929363863732234)) // co-owner
             && !user_roles.contains(&Id::new(1410929110502608896)) // owner
             && !user_roles.contains(&Id::new(1559773167780626453)) // magellanic president
             && !user_roles.contains(&Id::new(1569003594152149063))) // high rank officials
-        && user.user.as_ref().ok_or_else(|| anyhow::anyhow!("No user"))?.id != Id::new(1021835061433225296)
+        && author_id != Id::new(1021835061433225296)
     // owner of the bot
     {
         respond(state.clone(), &event.token, "Not allowed to run command").await?;
@@ -79,7 +86,8 @@ pub async fn run(
 
     let new_bank_account = BankAccount {
         account_id: user_id,
-        amount: Cash::from_whole(amount_to_add).ok_or_else(|| anyhow::anyhow!("Overflow"))? + old_bank_account.amount,
+        amount: Cash::from_whole(amount_to_add).ok_or_else(|| anyhow::anyhow!("Overflow"))?
+            + old_bank_account.amount,
         frozen: old_bank_account.frozen,
     };
     DbTransaction::new(vec![
@@ -87,6 +95,20 @@ pub async fn run(
     ])
     .run()
     .await?;
+
+    state
+        .client
+        .create_message(state.configs.logging_channel)
+        .embeds(&[EmbedBuilder::new()
+            .title("Magells have been spawned out of thin air!!!")
+            .color(0x02ff00)
+            .description(format!(
+                "By: <@{}>\nTo: <@{}>\nAmount: {}",
+                author_id, user_id, amount_to_add
+            ))
+            .validate()?
+            .build()])
+        .await?;
 
     respond(
         state.clone(),

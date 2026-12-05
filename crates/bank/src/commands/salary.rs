@@ -2,6 +2,7 @@ use std::sync::Arc;
 
 use common::{AppState, defer, respond};
 use db::helpers::cash::Cash;
+use jiff::{SignedDuration, Timestamp};
 use tracing::instrument;
 use twilight_model::application::interaction::{
     Interaction,
@@ -91,7 +92,7 @@ pub async fn run(
         to_account: user_id_to,
         interval_hours: interval_hours,
         amount: Cash::from_whole(amount_to_transfer).ok_or_else(|| anyhow::anyhow!("Overflow"))?,
-        run_at: chrono::Utc::now() + chrono::Duration::hours(interval_hours),
+        run_at: Timestamp::now() + SignedDuration::from_hours(interval_hours),
     };
 
     DbTransaction::new(vec![edit_salary_instruction(&salary).await?])

@@ -1,6 +1,7 @@
 use std::{sync::Arc, time::Duration};
 
 use common::AppState;
+use jiff::SignedDuration;
 use tracing::instrument;
 use twilight_model::channel::message::MessageFlags;
 
@@ -73,7 +74,7 @@ async fn pay_salary(
     from_account: &BankAccount,
     to_account: &BankAccount,
 ) -> anyhow::Result<()> {
-    let new_run = salary.run_at + chrono::Duration::hours(salary.interval_hours);
+    let new_run = salary.run_at + SignedDuration::from_hours(salary.interval_hours);
 
     let new_salary = Salary {
         id: salary.id,

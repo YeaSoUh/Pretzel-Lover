@@ -1,7 +1,7 @@
 use std::time::Duration;
 
-use chrono::{DateTime, NaiveDateTime, Utc};
 use db::{helpers::{cash::Cash, execute}, types::{DbInstruction, DbResults}};
+use jiff::{Timestamp, civil::DateTime, tz::TimeZone};
 use turso::Row;
 use twilight_model::{
     channel::message::Component,
@@ -127,13 +127,12 @@ pub struct Salary {
     pub to_account: Id<UserMarker>,
     pub amount: Cash,
     pub interval_hours: i64,
-    pub run_at: DateTime<Utc>,
+    pub run_at: Timestamp,
 }
 
 impl Salary {
     pub fn state(&self) -> SalaryState {
-        (self.run_at - Utc::now())
-            .to_std()
+        Duration::try_from(self.run_at - Timestamp::now())
             .map_or(SalaryState::Due, SalaryState::Wait)
     }
 }
@@ -160,7 +159,7 @@ impl ComponentV2Logger for Salary {
                 .component(
                     TextDisplayBuilder::new(format!(
                         "Next salary at: <:t{}:R>",
-                        self.run_at.timestamp()
+                        self.run_at
                     ))
                     .build(),
                 )
@@ -202,12 +201,9 @@ impl TryFrom<&Row> for Salary {
             .ok_or_else(|| anyhow::anyhow!("User receving salary has a zero id"))?,
             amount: Cash::from_raw(row.get(next())?),
             interval_hours: row.get(next())?,
-            // changed from reading as UTC to reading it as NaiveDate because turso decodes it without a timezone
-            run_at: NaiveDateTime::parse_from_str(
-                &row.get::<String>(next())?,
-                "%Y-%m-%d %H:%M:%S%.f",
-            )
-            .map(|n| n.and_utc())?,
+            run_at: DateTime::strptime("%F %T%.f", &row.get::<String>(next())?)?
+                .to_zoned_datetime(TimeZone::UTC)?
+                .timestamp(),
         })
     }
 }
