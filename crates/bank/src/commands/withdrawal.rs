@@ -3,10 +3,23 @@ use std::sync::Arc;
 use common::{AppState, defer, respond};
 use db::helpers::cash::Cash;
 use tracing::instrument;
-use twilight_model::{application::interaction::{Interaction, application_command::{CommandData, CommandOptionValue}}, channel::message::{MessageFlags, component::{ButtonStyle, Container, SeparatorSpacingSize}}, id::{Id, marker::UserMarker}};
-use twilight_util::builder::message::{ActionRowBuilder, ButtonBuilder, ContainerBuilder, SeparatorBuilder, TextDisplayBuilder};
+use twilight_model::{
+    application::interaction::{
+        Interaction,
+        application_command::{CommandData, CommandOptionValue},
+        message_component::MessageComponentInteractionData,
+    },
+    channel::message::{
+        Component, MessageFlags,
+        component::{ButtonStyle, Container, SeparatorSpacingSize},
+    },
+    id::{Id, marker::UserMarker},
+};
+use twilight_util::builder::message::{
+    ActionRowBuilder, ButtonBuilder, ContainerBuilder, SeparatorBuilder, TextDisplayBuilder,
+};
 
-use crate::db::connection::get_bank_account;
+use crate::db::{connection::{edit_bank_account_instruction, get_bank_account}, internal_types::{BankAccount, DbTransaction}};
 
 #[instrument(skip_all, err)]
 pub async fn run(
@@ -14,7 +27,12 @@ pub async fn run(
     event: Interaction,
     data: CommandData,
 ) -> anyhow::Result<()> {
-    defer(state.clone(), &event, event.authorizing_integration_owners.guild.is_none()).await?;
+    defer(
+        state.clone(),
+        &event,
+        event.authorizing_integration_owners.guild.is_none(),
+    )
+    .await?;
 
     let user_id = event
         .author_id()
@@ -47,7 +65,7 @@ pub async fn run(
     if data.options.is_empty() {
         anyhow::bail!("No options")
     }
-    
+
     let mut amount: Option<i64> = None;
     let mut planet_id: Option<String> = None;
     let mut coordinates: Option<String> = None;
@@ -76,6 +94,22 @@ pub async fn run(
         anyhow::bail!("Can't have negative amount")
     }
 
+    let cash = Cash::from_whole(amount as i64)
+        .ok_or_else(|| anyhow::anyhow!("overflow"))?
+        .checked_mul_int(3)
+        .unwrap_or(Cash::from_raw(0));
+
+    let bank_account = get_bank_account(user_id)
+        .await?
+        .ok_or_else(|| anyhow::anyhow!("No bank account"))?;
+    let new_bank_account = BankAccount {
+        account_id: bank_account.account_id,
+        amount: bank_account.amount - (Cash::from_whole(amount as i64).ok_or_else(|| anyhow::anyhow!("overflow"))?),
+        frozen: bank_account.frozen,
+    };
+
+    DbTransaction::new(vec![edit_bank_account_instruction(&new_bank_account).await?]).run().await?;
+
     state
         .client
         .create_message(state.configs.orders_channel)
@@ -84,7 +118,8 @@ pub async fn run(
             TextDisplayBuilder::new("<@&1574742806226796645>")
                 .build()
                 .into(),
-            withdrawal_container(&planet_id, &coordinates, user_id, None, Cash::from_whole(amount).unwrap_or(Cash::from_raw(0)), false).into(),
+            withdrawal_container(&planet_id, &coordinates, user_id, None, cash, false, false)
+                .into(),
         ])
         .await?;
 
@@ -93,7 +128,186 @@ pub async fn run(
     Ok(())
 }
 
+#[instrument(err, skip_all)]
+pub async fn pay_button(
+    state: Arc<AppState>,
+    event: Interaction,
+    _data: MessageComponentInteractionData,
+) -> anyhow::Result<()> {
+    defer(state.clone(), &event, true).await?;
 
+    let author_id = event
+        .author_id()
+        .ok_or_else(|| anyhow::anyhow!("No author id"))?;
+
+    let message = event
+        .message
+        .ok_or_else(|| anyhow::anyhow!("No message related to the button component"))?;
+
+    let container = if let Component::Container(container) = message
+        .components
+        .get(1)
+        .ok_or_else(|| anyhow::anyhow!("No components"))?
+    {
+        container
+    } else {
+        anyhow::bail!("Not a container component")
+    };
+
+    let (customer, amount, planet_id, coordinates) = if let Component::TextDisplay(text) = container
+        .components
+        .get(0)
+        .ok_or_else(|| anyhow::anyhow!("No component in the container"))?
+    {
+        (
+            text.content
+                .split_once("By: <@")
+                .and_then(|(_, rest)| rest.split_once('>'))
+                .and_then(|(id, _)| id.parse::<u64>().ok())
+                .and_then(Id::<UserMarker>::new_checked)
+                .ok_or_else(|| anyhow::anyhow!("missing user"))?,
+            text.content
+                .split_once("Uranium to deliver: ")
+                .and_then(|(_, rest)| rest.split_once('\n'))
+                .map(|(row, _)| row)
+                .ok_or_else(|| anyhow::anyhow!("missing amount"))?
+                .parse::<i32>()?,
+            text.content
+                .split_once("To: ")
+                .and_then(|(_, rest)| rest.split_once('\n'))
+                .map(|(row, _)| row)
+                .ok_or_else(|| anyhow::anyhow!("missing amount"))?,
+            text.content
+                .split_once("Coordinates: ")
+                .map(|(row, _)| row)
+                .ok_or_else(|| anyhow::anyhow!("missing amount"))?,
+        )
+    } else {
+        anyhow::bail!("no text display component in the container")
+    };
+
+    state
+        .client
+        .update_message(state.configs.orders_channel, message.id)
+        .components(Some(&[withdrawal_container(
+            planet_id,
+            coordinates,
+            customer,
+            Some(author_id),
+            Cash::from_whole(amount as i64).unwrap_or(Cash::ZERO),
+            true,
+            false,
+        )
+        .into()]))
+        .await?;
+
+    state
+        .client
+        .interaction(state.application_id)
+        .update_response(&event.token)
+        .content(Some("Everything went successfully!"))
+        .await?;
+
+    Ok(())
+}
+
+#[instrument(err, skip_all)]
+pub async fn refund_button(
+    state: Arc<AppState>,
+    event: Interaction,
+    _data: MessageComponentInteractionData,
+) -> anyhow::Result<()> {
+    defer(state.clone(), &event, true).await?;
+
+    let author_id = event
+        .author_id()
+        .ok_or_else(|| anyhow::anyhow!("No author id"))?;
+
+    let message = event
+        .message
+        .ok_or_else(|| anyhow::anyhow!("No message related to the button component"))?;
+
+    let container = if let Component::Container(container) = message
+        .components
+        .get(1)
+        .ok_or_else(|| anyhow::anyhow!("No components"))?
+    {
+        container
+    } else {
+        anyhow::bail!("Not a container component")
+    };
+
+    let (customer, amount, planet_id, coordinates) = if let Component::TextDisplay(text) = container
+        .components
+        .get(0)
+        .ok_or_else(|| anyhow::anyhow!("No component in the container"))?
+    {
+        (
+            text.content
+                .split_once("By: <@")
+                .and_then(|(_, rest)| rest.split_once('>'))
+                .and_then(|(id, _)| id.parse::<u64>().ok())
+                .and_then(Id::<UserMarker>::new_checked)
+                .ok_or_else(|| anyhow::anyhow!("missing user"))?,
+            text.content
+                .split_once("Uranium to deliver: ")
+                .and_then(|(_, rest)| rest.split_once('\n'))
+                .map(|(row, _)| row)
+                .ok_or_else(|| anyhow::anyhow!("missing amount"))?
+                .parse::<i32>()?,
+            text.content
+                .split_once("To: ")
+                .and_then(|(_, rest)| rest.split_once('\n'))
+                .map(|(row, _)| row)
+                .ok_or_else(|| anyhow::anyhow!("missing amount"))?,
+            text.content
+                .split_once("Coordinates: ")
+                .map(|(row, _)| row)
+                .ok_or_else(|| anyhow::anyhow!("missing amount"))?,
+        )
+    } else {
+        anyhow::bail!("no text display component in the container")
+    };
+
+    let bank_account = get_bank_account(customer)
+        .await?
+        .ok_or_else(|| anyhow::anyhow!("No bank account"))?;
+    let new_bank_account = BankAccount {
+        account_id: bank_account.account_id,
+        amount: bank_account.amount
+            + (Cash::from_whole(amount as i64)
+                .ok_or_else(|| anyhow::anyhow!("overflow"))?
+                .checked_mul_int(3)
+                .unwrap_or(Cash::from_raw(0))),
+        frozen: bank_account.frozen,
+    };
+
+    DbTransaction::new(vec![edit_bank_account_instruction(&new_bank_account).await?]).run().await?;
+
+    state
+        .client
+        .update_message(state.configs.orders_channel, message.id)
+        .components(Some(&[withdrawal_container(
+            planet_id,
+            coordinates,
+            customer,
+            Some(author_id),
+            Cash::from_whole(amount as i64).unwrap_or(Cash::ZERO),
+            true,
+            true,
+        )
+        .into()]))
+        .await?;
+
+    state
+        .client
+        .interaction(state.application_id)
+        .update_response(&event.token)
+        .content(Some("Everything went successfully!"))
+        .await?;
+
+    Ok(())
+}
 
 fn withdrawal_container(
     planet_id: &str,
@@ -102,6 +316,7 @@ fn withdrawal_container(
     banker: Option<Id<UserMarker>>,
     amount: Cash,
     buttons_disabled: bool,
+    refund: bool,
 ) -> Container {
     let mut builder = ContainerBuilder::new()
         .accent_color(Some(2191335))
@@ -109,7 +324,10 @@ fn withdrawal_container(
         .component(
             TextDisplayBuilder::new(format!(
                 "## Buy order\nBy: <@{}>\nUranium to deliver: {}\nTo: {}\nCoordinates: {}",
-                customer, amount.checked_mul_int(3).unwrap_or(Cash::from_raw(0)), planet_id, coordinates
+                customer,
+                amount.checked_mul_int(3).unwrap_or(Cash::from_raw(0)),
+                planet_id,
+                coordinates
             ))
             .build(),
         )
@@ -141,8 +359,15 @@ fn withdrawal_container(
     if let Some(banker_id) = banker
         && buttons_disabled
     {
-        builder = builder
-            .component(TextDisplayBuilder::new(format!("-# Claimed by <@{}>", banker_id)).build());
+        if refund {
+            builder = builder.component(
+                TextDisplayBuilder::new(format!("-# Refunded by <@{}>", banker_id)).build(),
+            );
+        } else {
+            builder = builder.component(
+                TextDisplayBuilder::new(format!("-# Claimed by <@{}>", banker_id)).build(),
+            );
+        }
     }
 
     builder.build()
