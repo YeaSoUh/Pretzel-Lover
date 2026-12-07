@@ -72,6 +72,7 @@ impl Bank {
         match self {
             Bank::NA => 6,
             Bank::Athenaeum => 5,
+            Bank::Iratha => 3,
             _ => 1,
         }
     }
