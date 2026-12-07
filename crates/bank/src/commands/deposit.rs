@@ -165,7 +165,7 @@ pub async fn run(
             TextDisplayBuilder::new("<@&1574742806226796645>")
                 .build()
                 .into(),
-            deposit_container(user_id, None, bank, bankdata.changed_row as i32, false).into(),
+            deposit_container(user_id, None, bank, bankdata.changed_row as i32, None, false).into(),
         ])
         .await?;
 
@@ -372,6 +372,7 @@ pub async fn modal(
             ),
             bank,
             row,
+            Some(amount_uranium),
             true,
         )
         .into()]))
@@ -392,6 +393,7 @@ fn deposit_container(
     banker: Option<Id<UserMarker>>,
     bank: Bank,
     row: i32,
+    amount: Option<i32>,
     button_disabled: bool,
 ) -> Container {
     let mut builder = ContainerBuilder::new()
@@ -399,7 +401,7 @@ fn deposit_container(
         .spoiler(false)
         .component(
             TextDisplayBuilder::new(format!(
-                "## Bank order\nBank: {}\nRow: {}\nBy: <@{}>",
+                "## Sell order\nBank: {}\nRow: {}\nBy: <@{}>",
                 bank, row, customer
             ))
             .build(),
@@ -423,10 +425,11 @@ fn deposit_container(
         );
 
     if let Some(banker_id) = banker
+        && let Some(amount) = amount
         && button_disabled
     {
         builder = builder
-            .component(TextDisplayBuilder::new(format!("-# Claimed by <@{}>", banker_id)).build());
+            .component(TextDisplayBuilder::new(format!("-# Claimed by <@{}>, paid: {}", banker_id, amount)).build());
     }
 
     builder.build()

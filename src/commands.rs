@@ -236,8 +236,8 @@ pub fn get_commands(configs: &Configs) -> anyhow::Result<Vec<Command>> {
         .validate()?
         .build(),
         CommandBuilder::new(
-            "deposit",
-            "Exchange uranium for magells",
+            "sell",
+            "Sell uranium for magells",
             CommandType::ChatInput,
         )
         .option(

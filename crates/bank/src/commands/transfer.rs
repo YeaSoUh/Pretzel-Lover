@@ -54,9 +54,11 @@ pub async fn run(
     reason = reason.filter(|x| !x.is_empty());
 
     if user_id_from == user_id_to {
+        respond(state.clone(), &event.token, "Can't give yourself money").await?;
         anyhow::bail!("Can't give yourself money")
     }
     if amount_to_transfer <= 0 {
+        respond(state.clone(), &event.token, "Can't have negative amount").await?;
         anyhow::bail!("Can't have negative amount")
     }
 
