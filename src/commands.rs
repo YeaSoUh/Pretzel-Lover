@@ -280,7 +280,8 @@ pub async fn cmd_handler(
         "salary" => bank::commands::salary::run(state, event, data).await,
         "salaries" => bank::commands::salaries_list::run(state, event, data).await,
         "remove_salary" => bank::commands::remove_salary::run(state, event, data).await,
-        "deposit" => bank::commands::deposit::run(state, event, data).await,
+        "sell" => bank::commands::deposit::run(state, event, data).await,
+        "buy" => bank::commands::withdrawal::run(state, event, data).await,
         // discontinued too
         // "channel_manager" => todo!(),
         // "kitty" => todo!(),
