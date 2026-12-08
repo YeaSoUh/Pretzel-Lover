@@ -259,7 +259,7 @@ pub fn get_commands(configs: &Configs) -> anyhow::Result<Vec<Command>> {
                 .required(true)
         )
         .option(
-            StringBuilder::new("planetid", "Planet id to drop off at")
+            StringBuilder::new("planet_id", "Planet id to drop off at")
                 .required(true)
         )
         .option(
