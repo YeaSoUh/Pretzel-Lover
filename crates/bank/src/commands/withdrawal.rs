@@ -123,7 +123,7 @@ pub async fn run(
         ])
         .await?;
 
-    respond(state.clone(), &event.token, "Order has been placed!").await?;
+    respond(state.clone(), &event.token, &format!("Buy order placed, charged {} magells for {:#} uranium.", amount, cash)).await?;
 
     Ok(())
 }
@@ -323,7 +323,7 @@ fn withdrawal_container(
         .spoiler(false)
         .component(
             TextDisplayBuilder::new(format!(
-                "## Buy order\nBy: <@{}>\nUranium to deliver: {}\nTo: {}\nCoordinates: {}",
+                "## Buy order\nBy: <@{}>\nUranium to deliver: {:#}\nTo: {}\nCoordinates: {}",
                 customer,
                 amount.checked_mul_int(3).unwrap_or(Cash::from_raw(0)),
                 planet_id,

@@ -249,6 +249,27 @@ pub fn get_commands(configs: &Configs) -> anyhow::Result<Vec<Command>> {
         .integration_types(vec![ApplicationIntegrationType::GuildInstall])
         .validate()?
         .build(),
+        CommandBuilder::new(
+            "sell",
+            "Sell magells for uranium, a banker will deliver it to you",
+            CommandType::ChatInput,
+        )
+        .option(
+            IntegerBuilder::new("amount", "Which bank to sell at")
+                .required(true)
+        )
+        .option(
+            StringBuilder::new("planetid", "Planet id to drop off at")
+                .required(true)
+        )
+        .option(
+            StringBuilder::new("coordinates", "Delivery coordinates to drop off at")
+                .required(true)
+        )
+        .contexts(vec![InteractionContextType::Guild])
+        .integration_types(vec![ApplicationIntegrationType::GuildInstall])
+        .validate()?
+        .build(),
     ])
 }
 
