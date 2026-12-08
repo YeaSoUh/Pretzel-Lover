@@ -250,7 +250,7 @@ pub fn get_commands(configs: &Configs) -> anyhow::Result<Vec<Command>> {
         .validate()?
         .build(),
         CommandBuilder::new(
-            "sell",
+            "buy",
             "Sell magells for uranium, a banker will deliver it to you",
             CommandType::ChatInput,
         )
