@@ -349,6 +349,8 @@ pub async fn message_component_handler(
         "previous_page" => bank::commands::salaries_list::previous_page(state, event, data).await,
         "next_page" => bank::commands::salaries_list::next_page(state, event, data).await,
         "pay" => bank::commands::deposit::pay_button(state, event, data).await,
+        "finish_pay" => bank::commands::withdrawal::pay_button(state, event, data).await,
+        "refund" => bank::commands::withdrawal::refund_button(state, event, data).await,
         _ => unreachable!("Non existent message component"),
     };
 

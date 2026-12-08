@@ -343,7 +343,7 @@ fn withdrawal_container(
                     ButtonBuilder::new(ButtonStyle::Success)
                         .label("Finish")
                         .disabled(buttons_disabled)
-                        .custom_id("pay")
+                        .custom_id("finish_pay")
                         .build(),
                 )
                 .component(
