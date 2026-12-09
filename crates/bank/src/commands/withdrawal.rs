@@ -259,10 +259,10 @@ pub async fn refund_button(
                 .split_once("To: ")
                 .and_then(|(_, rest)| rest.split_once('\n'))
                 .map(|(row, _)| row)
-                .ok_or_else(|| anyhow::anyhow!("missing amount"))?,
+                .ok_or_else(|| anyhow::anyhow!("missing delivery location"))?,
             text.content
                 .split_once("Coordinates: ")
-                .map(|(row, _)| row)
+                .map(|(_, rest)| rest.lines().next().unwrap_or(rest).trim())
                 .ok_or_else(|| anyhow::anyhow!("missing amount"))?,
         )
     } else {
@@ -277,7 +277,7 @@ pub async fn refund_button(
         amount: bank_account.amount
             + (Cash::from_whole(amount as i64)
                 .ok_or_else(|| anyhow::anyhow!("overflow"))?
-                .checked_mul_int(3)
+                .checked_div_int(3)
                 .unwrap_or(Cash::from_raw(0))),
         frozen: bank_account.frozen,
     };
