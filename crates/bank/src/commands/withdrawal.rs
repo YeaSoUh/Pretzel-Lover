@@ -123,7 +123,7 @@ pub async fn run(
         ])
         .await?;
 
-    respond(state.clone(), &event.token, &format!("Buy order placed, charged {} magells for {:#} uranium.", amount, cash)).await?;
+    respond(state.clone(), &event.token, &format!("Buy order placed, charged {} magells for {:#} uranium.", amount, Cash::from_whole(amount as i64).unwrap())).await?;
 
     Ok(())
 }
