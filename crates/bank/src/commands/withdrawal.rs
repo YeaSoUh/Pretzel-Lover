@@ -2,7 +2,7 @@ use std::sync::Arc;
 
 use common::{AppState, defer, respond};
 use db::helpers::cash::Cash;
-use tracing::instrument;
+use tracing::{debug, instrument};
 use twilight_model::{
     application::interaction::{
         Interaction,
@@ -99,6 +99,9 @@ pub async fn run(
         .checked_mul_int(3)
         .unwrap_or(Cash::from_raw(0));
 
+    debug!(amount);
+    debug!("{}", cash.raw());
+
     let bank_account = get_bank_account(user_id)
         .await?
         .ok_or_else(|| anyhow::anyhow!("No bank account"))?;
@@ -123,7 +126,7 @@ pub async fn run(
         ])
         .await?;
 
-    respond(state.clone(), &event.token, &format!("Buy order placed, charged {} magells for {:#} uranium.", amount, Cash::from_whole(amount as i64).unwrap())).await?;
+    respond(state.clone(), &event.token, &format!("Buy order placed, charged {} magells for {:#} uranium.", amount, cash)).await?;
 
     Ok(())
 }

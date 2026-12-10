@@ -169,7 +169,7 @@ pub async fn run(
         ])
         .await?;
 
-    respond(state.clone(), &event.token, &format!("Order has been placed, please place uranium at the {} row", bankdata.changed_row)).await?;
+    respond(state.clone(), &event.token, &format!("Order has been placed, please place uranium at `{}` row", bankdata.changed_row)).await?;
 
     Ok(())
 }
