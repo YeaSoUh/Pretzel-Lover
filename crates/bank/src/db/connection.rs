@@ -16,7 +16,7 @@ static DB: OnceLock<DatabaseStruct> = OnceLock::new();
 #[instrument(err)]
 pub async fn establish_database(database_url: &str) -> anyhow::Result<()> {
     let db = Builder::new_local(database_url)
-        .experimental_custom_types(true)
+        //.experimental_custom_types(true) // so turso disabled custom types for sqlite mode however tursopg isn't stable yet so i am not switching but maybe in the future
         .build()
         .await?;
     DB.set(DatabaseStruct {
@@ -415,31 +415,31 @@ pub async fn update_bank_row_query_instruction(
     let table_name = "banks";
     let rows_busy_col = "rows_busy";
 
+    let col = format!(r#""{table_name}"."{rows_busy_col}""#);
+
     let (sql, query_values) = match row_to_remove {
         None => {
-            let next_row_expr = || {
-                sea_query::Expr::cust(format!(
-                    r#"array_length("{table_name}"."{rows_busy_col}") + 1"#
-                ))
-            };
+            let next_row_expr = || sea_query::Expr::cust(format!("json_array_length({col}) + 1"));
 
             let append_without_dups = sea_query::CaseStatement::new()
                 .case(
-                    sea_query::Expr::expr(sea_query::Func::cust("array_contains").args([
-                        sea_query::Expr::col((Banks::Table, Banks::RowsBusy)).into(),
-                        next_row_expr(),
-                    ])),
+                    sea_query::Expr::cust(format!(
+                        r#"EXISTS (SELECT 1 FROM json_each({col}) AS je WHERE je.value = json_array_length({col}) + 1)"#
+                    )),
                     sea_query::Expr::val(Option::<i64>::None),
                 )
-                .finally(sea_query::Func::cust("array_append").args([
+                .finally(sea_query::Func::cust("json_insert").args([
                     sea_query::Expr::col((Banks::Table, Banks::RowsBusy)).into(),
+                    sea_query::Expr::cust(format!(
+                        r#"'$[' || json_array_length({col}) || ']'"#
+                    )),
                     next_row_expr(),
                 ]));
 
             let columns = vec![Banks::Name, Banks::RowsBusy, Banks::MaxRows];
             let values: Vec<sea_query::Expr> = vec![
                 bank.to_string().into(),
-                sea_query::Expr::cust("ARRAY[1]"),
+                sea_query::Expr::cust("json_array(1)"),
                 (max_rows as i64).into(),
             ];
 
@@ -458,7 +458,7 @@ pub async fn update_bank_row_query_instruction(
                     sea_query::Expr::col(Banks::RowsBusy).into(),
                     sea_query::Expr::col(Banks::MaxRows).into(),
                     sea_query::Expr::cust(format!(
-                        r#""{rows_busy_col}"[array_length("{rows_busy_col}")] AS "changed_row""#
+                        r#"json_extract("{rows_busy_col}", '$[' || (json_array_length("{rows_busy_col}") - 1) || ']') AS "changed_row""#
                     )),
                 ]))
                 .build(sea_query::SqliteQueryBuilder)
@@ -468,14 +468,18 @@ pub async fn update_bank_row_query_instruction(
 
             let remove_strict = sea_query::CaseStatement::new()
                 .case(
-                    sea_query::Expr::expr(sea_query::Func::cust("array_contains").args([
-                        sea_query::Expr::col(Banks::RowsBusy).into(),
-                        sea_query::Expr::val(target_row),
-                    ])),
-                    sea_query::Func::cust("array_remove").args([
-                        sea_query::Expr::col(Banks::RowsBusy).into(),
-                        sea_query::Expr::val(target_row),
-                    ]),
+                    sea_query::Expr::cust_with_values(
+                        format!(
+                            r#"EXISTS (SELECT 1 FROM json_each({col}) AS je WHERE je.value = ?)"#
+                        ),
+                        [target_row],
+                    ),
+                    sea_query::Expr::cust_with_values(
+                        format!(
+                            r#"(SELECT json_group_array(je.value) FROM json_each({col}) AS je WHERE je.value <> ?)"#
+                        ),
+                        [target_row],
+                    ),
                 )
                 .finally(sea_query::Expr::val(Option::<i64>::None));
 
