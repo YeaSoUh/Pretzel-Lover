@@ -182,7 +182,7 @@ impl TryFrom<&Row> for Salary {
         tracing::debug!("{}", row.get::<String>(5)?);
 
         Ok(Salary {
-            id: Uuid::parse_str(&row.get::<String>(next())?)?,
+            id: Uuid::from_bytes(row.get::<[u8; 16]>(next())?),
             from_account: Id::new_checked(
                 (*row
                     .get_value(next())?

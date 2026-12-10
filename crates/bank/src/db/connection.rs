@@ -24,8 +24,6 @@ pub async fn establish_database(database_url: &str) -> anyhow::Result<()> {
     })
     .map_err(|_| anyhow::anyhow!("DB is already initialized"))?;
 
-    let conn = DB.get().unwrap().database.connect()?;
-
     Ok(())
 }
 
