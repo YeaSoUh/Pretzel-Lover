@@ -179,7 +179,7 @@ pub async fn pay_button(
                 .ok_or_else(|| anyhow::anyhow!("missing amount"))?,
             text.content
                 .split_once("Coordinates: ")
-                .map(|(row, _)| row)
+                .map(|(_, rest)| rest.lines().next().unwrap_or(rest).trim())
                 .ok_or_else(|| anyhow::anyhow!("missing amount"))?,
         )
     } else {
