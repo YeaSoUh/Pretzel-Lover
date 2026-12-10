@@ -165,7 +165,7 @@ pub async fn edit_salary_instruction(query: &Salary) -> anyhow::Result<DbInstruc
             query.interval_hours.into(),
             query
                 .run_at
-                .strftime("%FT%T%.3fZ")
+                .strftime("%F %T%.3f")
                 .to_string()
                 .into(),
         ];
