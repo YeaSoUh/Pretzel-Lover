@@ -26,29 +26,6 @@ pub async fn establish_database(database_url: &str) -> anyhow::Result<()> {
 
     let conn = DB.get().unwrap().database.connect()?;
 
-    conn.execute_batch(
-        "BEGIN;
-    
-        DROP TABLE IF EXISTS bank_accounts_new;
-    
-        CREATE TABLE bank_accounts_new (
-          account_id INTEGER NOT NULL PRIMARY KEY,
-          amount INTEGER NOT NULL CHECK (amount >= 0),
-          frozen INTEGER NOT NULL CHECK (frozen IN (0, 1))
-        ) STRICT;
-    
-        INSERT INTO bank_accounts_new (account_id, amount, frozen)
-        SELECT account_id, amount, CASE WHEN frozen THEN 1 ELSE 0 END
-        FROM bank_accounts;
-    
-        DROP TABLE bank_accounts;
-    
-        ALTER TABLE bank_accounts_new RENAME TO bank_accounts;
-    
-        COMMIT;",
-    )
-    .await?;
-
     Ok(())
 }
 
