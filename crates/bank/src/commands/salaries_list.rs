@@ -377,7 +377,7 @@ fn salaries_list_container(
         .spoiler(false)
         .component(TextDisplayBuilder::new("## Salaries").build())
         .component(
-            TextDisplayBuilder::new(format!("Expires in <t:{}:R>", expiration_date))
+            TextDisplayBuilder::new(format!("Expires in <t:{}:R>", expiration_date.as_second()))
                 .build(),
         )
         .component(TextDisplayBuilder::new(format!("Page {}", page)).build())
@@ -395,7 +395,7 @@ fn salaries_list_container(
                 salary.amount.whole(),
                 salary.to_account,
                 salary.interval_hours,
-                salary.run_at,
+                salary.run_at.as_second(),
                 salary.id.to_string()
             ),
             _ => format!(
@@ -403,7 +403,7 @@ fn salaries_list_container(
                 salary.amount.whole(),
                 salary.from_account,
                 salary.interval_hours,
-                salary.run_at
+                salary.run_at.as_second()
             ),
         };
 
