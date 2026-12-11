@@ -9,14 +9,11 @@ use twilight_model::{
         application_command::{CommandData, CommandOptionValue},
         message_component::MessageComponentInteractionData,
         modal::{ModalInteractionComponent, ModalInteractionData},
-    },
-    channel::message::{
+    }, channel::message::{
         Component, MessageFlags,
         component::{ButtonStyle, Container, SeparatorSpacingSize, TextInput, TextInputStyle},
-    },
-    id::{
-        Id,
-        marker::{MessageMarker, UserMarker},
+    }, id::{
+        Id, marker::{ChannelMarker, MessageMarker, UserMarker},
     },
 };
 use twilight_util::builder::{
@@ -129,6 +126,11 @@ pub async fn run(
         }
     };
 
+    let orders_channel = match &bank {
+        &Bank::Iratha => Id::<ChannelMarker>::new(1579358941823897651),
+        _ => state.configs.orders_channel,
+    };
+
     let bank_account = match get_bank_account(user_id).await? {
         Some(bank) => bank,
         None => {
@@ -167,7 +169,7 @@ pub async fn run(
 
     state
         .client
-        .create_message(state.configs.orders_channel)
+        .create_message(orders_channel)
         .flags(MessageFlags::IS_COMPONENTS_V2)
         .components(&[
             TextDisplayBuilder::new("<@&1574742806226796645>")
@@ -258,6 +260,11 @@ pub async fn modal(
 ) -> anyhow::Result<()> {
     defer(state.clone(), &event, true).await?;
 
+    let orders_channel = match event.guild_id.unwrap().get() {
+        1552880858736758944 => Id::<ChannelMarker>::new(1579358941823897651), // iorath bank orders
+        _ => state.configs.orders_channel
+    };
+
     let mut amount_uranium = "";
 
     for component in &data.components {
@@ -299,7 +306,7 @@ pub async fn modal(
     };
     let order_message = state
         .client
-        .message(state.configs.orders_channel, message_id)
+        .message(orders_channel, message_id)
         .await?
         .model()
         .await?;
