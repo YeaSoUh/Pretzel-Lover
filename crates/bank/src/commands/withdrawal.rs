@@ -2,7 +2,7 @@ use std::sync::Arc;
 
 use common::{AppState, defer, respond};
 use db::helpers::cash::Cash;
-use tracing::{debug, instrument};
+use tracing::instrument;
 use twilight_model::{
     application::interaction::{
         Interaction,
@@ -267,16 +267,18 @@ pub async fn refund_button(
         anyhow::bail!("no text display component in the container")
     };
 
+    let cash = Cash::from_whole(amount as i64)
+        .ok_or_else(|| anyhow::anyhow!("overflow"))?
+        .checked_div_int(3)
+        .unwrap_or(Cash::from_raw(0));
+
     let bank_account = get_bank_account(customer)
         .await?
         .ok_or_else(|| anyhow::anyhow!("No bank account"))?;
     let new_bank_account = BankAccount {
         account_id: bank_account.account_id,
         amount: bank_account.amount
-            + (Cash::from_whole(amount as i64)
-                .ok_or_else(|| anyhow::anyhow!("overflow"))?
-                .checked_div_int(3)
-                .unwrap_or(Cash::from_raw(0))),
+            + (cash),
         frozen: bank_account.frozen,
     };
 
@@ -290,7 +292,7 @@ pub async fn refund_button(
             coordinates,
             customer,
             Some(author_id),
-            Cash::from_whole(amount as i64).unwrap_or(Cash::ZERO),
+            cash,
             true,
             true,
         )
