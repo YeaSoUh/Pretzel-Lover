@@ -421,13 +421,27 @@ pub async fn update_bank_row_query_instruction(
 
     let (sql, query_values) = match row_to_remove {
         None => {
-            let next_row_expr = || sea_query::Expr::cust(format!("json_array_length({col}) + 1"));
+            anyhow::ensure!(max_rows > 0, "max_rows must be at least 1");
 
-            let append_without_dups = sea_query::CaseStatement::new()
+            let candidates = format!(
+                "[{}]",
+                (1..=max_rows)
+                    .map(|n| n.to_string())
+                    .collect::<Vec<_>>()
+                    .join(",")
+            );
+
+            let free_row_sql = format!(
+                r#"(SELECT MIN(c.value) FROM json_each(?) AS c
+                    WHERE c.value NOT IN (SELECT je.value FROM json_each({col}) AS je))"#
+            );
+
+            let append_free_row = sea_query::CaseStatement::new()
                 .case(
-                    sea_query::Expr::cust(format!(
-                        r#"EXISTS (SELECT 1 FROM json_each({col}) AS je WHERE je.value = json_array_length({col}) + 1)"#
-                    )),
+                    sea_query::Expr::cust_with_values(
+                        format!("{free_row_sql} IS NULL"),
+                        [candidates.clone()],
+                    ),
                     sea_query::Expr::val(Option::<i64>::None),
                 )
                 .finally(sea_query::Func::cust("json_insert").args([
@@ -435,7 +449,7 @@ pub async fn update_bank_row_query_instruction(
                     sea_query::Expr::cust(format!(
                         r#"'$[' || json_array_length({col}) || ']'"#
                     )),
-                    next_row_expr(),
+                    sea_query::Expr::cust_with_values(free_row_sql, [candidates]),
                 ]));
 
             let columns = vec![Banks::Name, Banks::RowsBusy, Banks::MaxRows];
@@ -451,7 +465,7 @@ pub async fn update_bank_row_query_instruction(
                 .values(values)?
                 .on_conflict(
                     sea_query::OnConflict::column(Banks::Name)
-                        .value(Banks::RowsBusy, append_without_dups)
+                        .value(Banks::RowsBusy, append_free_row)
                         .update_column(Banks::MaxRows)
                         .to_owned(),
                 )
