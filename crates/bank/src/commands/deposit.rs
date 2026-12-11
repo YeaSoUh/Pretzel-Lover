@@ -12,8 +12,7 @@ use twilight_model::{
     }, channel::message::{
         Component, MessageFlags, component::{ButtonStyle, Container, SeparatorSpacingSize, TextInput, TextInputStyle},
     }, id::{
-        Id,
-        marker::{MessageMarker, UserMarker},
+        Id, marker::{ChannelMarker, MessageMarker, UserMarker},
     },
 };
 use twilight_util::builder::{
@@ -26,7 +25,7 @@ use twilight_util::builder::{
 
 use crate::db::{connection::{edit_bank_account_instruction, get_bank_account, update_bank_row_query_instruction}, internal_types::{BankAccount, BankData, DbTransaction}};
 
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub enum Bank {
     NA,
     Aeusvane,
@@ -95,6 +94,15 @@ pub async fn run(
         .author_id()
         .ok_or_else(|| anyhow::anyhow!("No author id"))?;
 
+    let banker_role_id = match event.guild_id.ok_or_else(|| anyhow::anyhow!("No server id"))?.get() {
+        1579358941823897651 => Id::<UserMarker>::new(1579358967274938489), // iorath banker role id
+        _ => Id::<UserMarker>::new(1574742806226796645), // mu banker role id 
+    };
+    let orders_channel = match event.guild_id.unwrap().get() {
+        1552880858736758944 => Id::<ChannelMarker>::new(1579358941823897651),
+        _ => state.configs.orders_channel
+    };
+
     if data.options.is_empty() {
         anyhow::bail!("No options")
     }
@@ -159,17 +167,17 @@ pub async fn run(
 
     state
         .client
-        .create_message(state.configs.orders_channel)
+        .create_message(orders_channel)
         .flags(MessageFlags::IS_COMPONENTS_V2)
         .components(&[
-            TextDisplayBuilder::new("<@&1574742806226796645>")
+            TextDisplayBuilder::new(format!("<@&{}>", banker_role_id))
                 .build()
                 .into(),
-            deposit_container(user_id, None, bank, bankdata.changed_row as i32, None, false).into(),
+            deposit_container(user_id, None, bank.clone(), bankdata.changed_row as i32, None, false).into(),
         ])
         .await?;
 
-    respond(state.clone(), &event.token, &format!("Order has been placed, please place uranium at `{}` row", bankdata.changed_row)).await?;
+    respond(state.clone(), &event.token, &format!("Your order has been placed. Please place uranium in row `{}` of the {}.", bankdata.changed_row, bank)).await?;
 
     Ok(())
 }
@@ -233,6 +241,11 @@ pub async fn modal(
     data: ModalInteractionData,
 ) -> anyhow::Result<()> {
     defer(state.clone(), &event, true).await?;
+
+    let orders_channel = match event.guild_id.unwrap().get() {
+        1552880858736758944 => Id::<ChannelMarker>::new(1579358941823897651),
+        _ => state.configs.orders_channel
+    };
 
     let mut amount_uranium = "";
 
@@ -362,7 +375,7 @@ pub async fn modal(
 
     state
         .client
-        .update_message(state.configs.orders_channel, message_id)
+        .update_message(orders_channel, message_id)
         .components(Some(&[deposit_container(
             customer,
             Some(
