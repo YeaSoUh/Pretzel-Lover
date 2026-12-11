@@ -103,19 +103,6 @@ pub async fn run(
         .author_id()
         .ok_or_else(|| anyhow::anyhow!("No author id"))?;
 
-    let banker_role_id = match event
-        .guild_id
-        .ok_or_else(|| anyhow::anyhow!("No server id"))?
-        .get()
-    {
-        1552880858736758944 => Id::<UserMarker>::new(1579358967274938489), // iorath banker role id
-        _ => Id::<UserMarker>::new(1574742806226796645),                   // mu banker role id
-    };
-    let orders_channel = match event.guild_id.unwrap().get() {
-        1552880858736758944 => Id::<ChannelMarker>::new(1579358941823897651),
-        _ => state.configs.orders_channel,
-    };
-
     if data.options.is_empty() {
         anyhow::bail!("No options")
     }
@@ -140,6 +127,16 @@ pub async fn run(
 
             return Err(e);
         }
+    };
+
+    let banker_role_id = match &bank
+    {
+        &Bank::Iratha => Id::<UserMarker>::new(1579358967274938489), // iorath banker role id
+        _ => Id::<UserMarker>::new(1574742806226796645),                   // mu banker role id
+    };
+    let orders_channel = match &bank {
+        &Bank::Iratha => Id::<ChannelMarker>::new(1579358941823897651),
+        _ => state.configs.orders_channel,
     };
 
     let bank_account = match get_bank_account(user_id).await? {
