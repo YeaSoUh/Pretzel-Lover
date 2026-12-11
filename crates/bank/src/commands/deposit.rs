@@ -16,7 +16,7 @@ use twilight_model::{
     },
     id::{
         Id,
-        marker::{ChannelMarker, MessageMarker, UserMarker},
+        marker::{MessageMarker, UserMarker},
     },
 };
 use twilight_util::builder::{
@@ -129,16 +129,6 @@ pub async fn run(
         }
     };
 
-    let banker_role_id = match &bank
-    {
-        &Bank::Iratha => Id::<UserMarker>::new(1579358967274938489), // iorath banker role id
-        _ => Id::<UserMarker>::new(1574742806226796645),                   // mu banker role id
-    };
-    let orders_channel = match &bank {
-        &Bank::Iratha => Id::<ChannelMarker>::new(1579358941823897651),
-        _ => state.configs.orders_channel,
-    };
-
     let bank_account = match get_bank_account(user_id).await? {
         Some(bank) => bank,
         None => {
@@ -177,10 +167,10 @@ pub async fn run(
 
     state
         .client
-        .create_message(orders_channel)
+        .create_message(state.configs.orders_channel)
         .flags(MessageFlags::IS_COMPONENTS_V2)
         .components(&[
-            TextDisplayBuilder::new(format!("<@&{}>", banker_role_id))
+            TextDisplayBuilder::new("<@&1574742806226796645>")
                 .build()
                 .into(),
             deposit_container(
@@ -268,11 +258,6 @@ pub async fn modal(
 ) -> anyhow::Result<()> {
     defer(state.clone(), &event, true).await?;
 
-    let orders_channel = match event.guild_id.unwrap().get() {
-        1552880858736758944 => Id::<ChannelMarker>::new(1579358941823897651),
-        _ => state.configs.orders_channel,
-    };
-
     let mut amount_uranium = "";
 
     for component in &data.components {
@@ -314,7 +299,7 @@ pub async fn modal(
     };
     let order_message = state
         .client
-        .message(orders_channel, message_id)
+        .message(state.configs.orders_channel, message_id)
         .await?
         .model()
         .await?;
@@ -401,7 +386,7 @@ pub async fn modal(
 
     state
         .client
-        .update_message(orders_channel, message_id)
+        .update_message(state.configs.orders_channel, message_id)
         .components(Some(&[deposit_container(
             customer,
             Some(
