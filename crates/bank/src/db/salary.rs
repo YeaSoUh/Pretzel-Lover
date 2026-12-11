@@ -9,7 +9,8 @@ use crate::db::{
     connection::{
         edit_salary_instruction, get_bank_account, get_coming_salary, remove_salary_instruction,
         transfer_pretzels_instruction,
-    }, internal_types::{BankAccount, ComponentV2Logger, DbTransaction, Salary, SalaryState::Wait},
+    },
+    internal_types::{BankAccount, ComponentV2Logger, DbTransaction, Salary, SalaryState::Wait},
 };
 
 #[instrument(err)]
@@ -58,7 +59,13 @@ pub async fn establish_salaries(state: Arc<AppState>) -> anyhow::Result<()> {
                         .await?;
                     continue;
                 }
-                let result = pay_salary(Arc::clone(&state), &upcoming_salary, &from_account, &to_account).await;
+                let result = pay_salary(
+                    Arc::clone(&state),
+                    &upcoming_salary,
+                    &from_account,
+                    &to_account,
+                )
+                .await;
                 if result.is_err() {
                     tokio::time::sleep(Duration::from_secs(10)).await
                 }

@@ -5,7 +5,10 @@ use db::helpers::cash::Cash;
 use tracing::instrument;
 use twilight_model::application::interaction::{Interaction, application_command::CommandData};
 
-use crate::db::{connection::edit_bank_account_instruction, internal_types::{BankAccount, DbTransaction}};
+use crate::db::{
+    connection::edit_bank_account_instruction,
+    internal_types::{BankAccount, DbTransaction},
+};
 
 #[instrument(skip_all, err)]
 pub async fn run(
@@ -13,7 +16,12 @@ pub async fn run(
     event: Interaction,
     _data: CommandData,
 ) -> anyhow::Result<()> {
-    defer(state.clone(), &event, event.authorizing_integration_owners.guild.is_none()).await?;
+    defer(
+        state.clone(),
+        &event,
+        event.authorizing_integration_owners.guild.is_none(),
+    )
+    .await?;
 
     let user_id = event
         .author_id()

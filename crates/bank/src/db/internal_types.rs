@@ -1,6 +1,9 @@
 use std::time::Duration;
 
-use db::{helpers::{cash::Cash, execute}, types::{DbInstruction, DbResults}};
+use db::{
+    helpers::{cash::Cash, execute},
+    types::{DbInstruction, DbResults},
+};
 use jiff::{Timestamp, civil::DateTime, tz::TimeZone};
 use turso::Row;
 use twilight_model::{
@@ -10,7 +13,10 @@ use twilight_model::{
 use twilight_util::builder::message::{ContainerBuilder, SeparatorBuilder, TextDisplayBuilder};
 use uuid::Uuid;
 
-use crate::{commands::deposit::Bank, db::connection::{get_bank_account, get_db, transfer_pretzels_instruction}};
+use crate::{
+    commands::deposit::Bank,
+    db::connection::{get_bank_account, get_db, transfer_pretzels_instruction},
+};
 
 pub trait ComponentV2Logger {
     fn to_component(&self) -> Component;
@@ -145,7 +151,9 @@ impl ComponentV2Logger for Salary {
                 .spoiler(false)
                 .component(TextDisplayBuilder::new("# SALARY PROCESS").build())
                 .component(SeparatorBuilder::new().build())
-                .component(TextDisplayBuilder::new(format!("From: <@{}>", self.from_account)).build())
+                .component(
+                    TextDisplayBuilder::new(format!("From: <@{}>", self.from_account)).build(),
+                )
                 .component(SeparatorBuilder::new().build())
                 .component(TextDisplayBuilder::new(format!("To: <@{}>", self.to_account)).build())
                 .component(SeparatorBuilder::new().build())
@@ -157,11 +165,8 @@ impl ComponentV2Logger for Salary {
                 )
                 .component(SeparatorBuilder::new().build())
                 .component(
-                    TextDisplayBuilder::new(format!(
-                        "Next salary at: <:t{}:R>",
-                        self.run_at
-                    ))
-                    .build(),
+                    TextDisplayBuilder::new(format!("Next salary at: <:t{}:R>", self.run_at))
+                        .build(),
                 )
                 .build(),
         )
@@ -273,7 +278,9 @@ impl ComponentV2Logger for Payment {
                 .spoiler(false)
                 .component(TextDisplayBuilder::new("# PAYMENT PROCESS").build())
                 .component(SeparatorBuilder::new().build())
-                .component(TextDisplayBuilder::new(format!("From: <@{}>", self.from_account)).build())
+                .component(
+                    TextDisplayBuilder::new(format!("From: <@{}>", self.from_account)).build(),
+                )
                 .component(SeparatorBuilder::new().build())
                 .component(TextDisplayBuilder::new(format!("To: <@{}>", self.to_account)).build())
                 .component(SeparatorBuilder::new().build())
@@ -359,14 +366,28 @@ impl TryFrom<&Row> for BankData {
             i
         };
 
-        Ok(
-            BankData {
-                name: row.get_value(next())?.as_text().ok_or_else(|| anyhow::anyhow!("No text"))?.parse()?,
-                rows_busy: serde_json::from_str(&row.get_value(next())?.as_text().ok_or_else(|| anyhow::anyhow!("No array"))?.replace('{', "[").replace('}', "]"))?,
-                max_rows: *row.get_value(next())?.as_integer().ok_or_else(|| anyhow::anyhow!("No int"))? as usize,
-                changed_row: *row.get_value(next())?.as_integer().ok_or_else(|| anyhow::anyhow!("No int"))? as usize,
-            }
-        )
+        Ok(BankData {
+            name: row
+                .get_value(next())?
+                .as_text()
+                .ok_or_else(|| anyhow::anyhow!("No text"))?
+                .parse()?,
+            rows_busy: serde_json::from_str(
+                &row.get_value(next())?
+                    .as_text()
+                    .ok_or_else(|| anyhow::anyhow!("No array"))?
+                    .replace('{', "[")
+                    .replace('}', "]"),
+            )?,
+            max_rows: *row
+                .get_value(next())?
+                .as_integer()
+                .ok_or_else(|| anyhow::anyhow!("No int"))? as usize,
+            changed_row: *row
+                .get_value(next())?
+                .as_integer()
+                .ok_or_else(|| anyhow::anyhow!("No int"))? as usize,
+        })
     }
 }
 

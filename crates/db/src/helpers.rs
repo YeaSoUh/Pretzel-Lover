@@ -14,7 +14,9 @@ pub async fn execute(
     instructions: &[DbInstruction],
 ) -> anyhow::Result<DbResults> {
     for attempt in 1..=MAX_ATTEMPTS {
-        let tx = conn.transaction_with_behavior(TransactionBehavior::Concurrent).await?;
+        let tx = conn
+            .transaction_with_behavior(TransactionBehavior::Concurrent)
+            .await?;
         let mut results = Vec::with_capacity(instructions.len());
         let mut failure = None;
 

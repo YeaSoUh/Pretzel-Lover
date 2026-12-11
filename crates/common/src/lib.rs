@@ -2,7 +2,15 @@ use std::{collections::HashMap, sync::Arc};
 
 use serde::Deserialize;
 use twilight_http::{Client, Response, response::marker::EmptyBody};
-use twilight_model::{application::interaction::Interaction, channel::message::MessageFlags, http::interaction::InteractionResponseData, id::{Id, marker::{ApplicationMarker, ChannelMarker, UserMarker}}};
+use twilight_model::{
+    application::interaction::Interaction,
+    channel::message::MessageFlags,
+    http::interaction::InteractionResponseData,
+    id::{
+        Id,
+        marker::{ApplicationMarker, ChannelMarker, UserMarker},
+    },
+};
 
 #[derive(Deserialize, Clone, Debug)]
 pub struct Configs {

@@ -3,13 +3,19 @@ use std::{
     sync::{Arc, OnceLock},
 };
 
-use db::{helpers::{cash::Cash, execute}, types::{DatabaseStruct, DbInstruction}};
+use db::{
+    helpers::{cash::Cash, execute},
+    types::{DatabaseStruct, DbInstruction},
+};
 use sea_query::ExprTrait;
 use tracing::instrument;
 use turso::Builder;
 use twilight_model::id::{Id, marker::UserMarker};
 
-use crate::{commands::deposit::Bank, db::internal_types::{BankAccount, BankAccounts, Banks, Salaries, Salary}};
+use crate::{
+    commands::deposit::Bank,
+    db::internal_types::{BankAccount, BankAccounts, Banks, Salaries, Salary},
+};
 
 static DB: OnceLock<DatabaseStruct> = OnceLock::new();
 
@@ -163,11 +169,7 @@ pub async fn edit_salary_instruction(query: &Salary) -> anyhow::Result<DbInstruc
             query.to_account.get().into(),
             query.amount.into(),
             query.interval_hours.into(),
-            query
-                .run_at
-                .strftime("%F %T%.3f")
-                .to_string()
-                .into(),
+            query.run_at.strftime("%F %T%.3f").to_string().into(),
         ];
 
         sea_query::Query::insert()

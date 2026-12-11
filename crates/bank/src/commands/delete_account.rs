@@ -4,7 +4,10 @@ use common::{AppState, defer, respond};
 use tracing::instrument;
 use twilight_model::application::interaction::{Interaction, application_command::CommandData};
 
-use crate::db::{connection::{delete_bank_account_instruction, get_bank_account}, internal_types::DbTransaction};
+use crate::db::{
+    connection::{delete_bank_account_instruction, get_bank_account},
+    internal_types::DbTransaction,
+};
 
 #[instrument(skip_all, err)]
 pub async fn run(

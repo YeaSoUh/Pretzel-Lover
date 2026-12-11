@@ -14,13 +14,17 @@ use twilight_model::{
         Interaction,
         application_command::{CommandData, CommandOptionValue},
         modal::{ModalInteractionComponent, ModalInteractionData},
-    }, channel::message::{
+    },
+    channel::message::{
         AllowedMentions, Component, MentionType, MessageFlags,
         component::{TextInput, TextInputStyle},
-    }, http::attachment::Attachment, id::{
+    },
+    http::attachment::Attachment,
+    id::{
         Id,
         marker::{ChannelMarker, MessageMarker},
-    }, user::User,
+    },
+    user::User,
 };
 use twilight_util::builder::{
     interaction_response::{ChannelMessageBuilder, ModalBuilder},

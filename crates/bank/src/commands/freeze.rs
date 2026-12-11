@@ -10,7 +10,10 @@ use twilight_model::{
     id::Id,
 };
 
-use crate::db::{connection::{edit_bank_account_instruction, get_bank_account}, internal_types::{BankAccount, DbTransaction}};
+use crate::db::{
+    connection::{edit_bank_account_instruction, get_bank_account},
+    internal_types::{BankAccount, DbTransaction},
+};
 
 #[instrument(skip_all, err)]
 pub async fn run(

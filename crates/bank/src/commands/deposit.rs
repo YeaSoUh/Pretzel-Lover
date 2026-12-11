@@ -9,10 +9,14 @@ use twilight_model::{
         application_command::{CommandData, CommandOptionValue},
         message_component::MessageComponentInteractionData,
         modal::{ModalInteractionComponent, ModalInteractionData},
-    }, channel::message::{
-        Component, MessageFlags, component::{ButtonStyle, Container, SeparatorSpacingSize, TextInput, TextInputStyle},
-    }, id::{
-        Id, marker::{ChannelMarker, MessageMarker, UserMarker},
+    },
+    channel::message::{
+        Component, MessageFlags,
+        component::{ButtonStyle, Container, SeparatorSpacingSize, TextInput, TextInputStyle},
+    },
+    id::{
+        Id,
+        marker::{ChannelMarker, MessageMarker, UserMarker},
     },
 };
 use twilight_util::builder::{
@@ -23,7 +27,12 @@ use twilight_util::builder::{
     },
 };
 
-use crate::db::{connection::{edit_bank_account_instruction, get_bank_account, update_bank_row_query_instruction}, internal_types::{BankAccount, BankData, DbTransaction}};
+use crate::db::{
+    connection::{
+        edit_bank_account_instruction, get_bank_account, update_bank_row_query_instruction,
+    },
+    internal_types::{BankAccount, BankData, DbTransaction},
+};
 
 #[derive(Debug, Clone)]
 pub enum Bank {
@@ -94,13 +103,17 @@ pub async fn run(
         .author_id()
         .ok_or_else(|| anyhow::anyhow!("No author id"))?;
 
-    let banker_role_id = match event.guild_id.ok_or_else(|| anyhow::anyhow!("No server id"))?.get() {
+    let banker_role_id = match event
+        .guild_id
+        .ok_or_else(|| anyhow::anyhow!("No server id"))?
+        .get()
+    {
         1579358941823897651 => Id::<UserMarker>::new(1579358967274938489), // iorath banker role id
-        _ => Id::<UserMarker>::new(1574742806226796645), // mu banker role id 
+        _ => Id::<UserMarker>::new(1574742806226796645),                   // mu banker role id
     };
     let orders_channel = match event.guild_id.unwrap().get() {
         1552880858736758944 => Id::<ChannelMarker>::new(1579358941823897651),
-        _ => state.configs.orders_channel
+        _ => state.configs.orders_channel,
     };
 
     if data.options.is_empty() {
@@ -173,11 +186,27 @@ pub async fn run(
             TextDisplayBuilder::new(format!("<@&{}>", banker_role_id))
                 .build()
                 .into(),
-            deposit_container(user_id, None, bank.clone(), bankdata.changed_row as i32, None, false).into(),
+            deposit_container(
+                user_id,
+                None,
+                bank.clone(),
+                bankdata.changed_row as i32,
+                None,
+                false,
+            )
+            .into(),
         ])
         .await?;
 
-    respond(state.clone(), &event.token, &format!("Your order has been placed. Please place uranium in row `{}` of the {}.", bankdata.changed_row, bank)).await?;
+    respond(
+        state.clone(),
+        &event.token,
+        &format!(
+            "Your order has been placed. Please place uranium in row `{}` of the {}.",
+            bankdata.changed_row, bank
+        ),
+    )
+    .await?;
 
     Ok(())
 }
@@ -244,7 +273,7 @@ pub async fn modal(
 
     let orders_channel = match event.guild_id.unwrap().get() {
         1552880858736758944 => Id::<ChannelMarker>::new(1579358941823897651),
-        _ => state.configs.orders_channel
+        _ => state.configs.orders_channel,
     };
 
     let mut amount_uranium = "";
@@ -441,8 +470,10 @@ fn deposit_container(
         && let Some(amount) = amount
         && button_disabled
     {
-        builder = builder
-            .component(TextDisplayBuilder::new(format!("-# Claimed by <@{}>, paid: {}", banker_id, amount)).build());
+        builder = builder.component(
+            TextDisplayBuilder::new(format!("-# Claimed by <@{}>, paid: {}", banker_id, amount))
+                .build(),
+        );
     }
 
     builder.build()

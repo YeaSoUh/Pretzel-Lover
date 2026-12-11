@@ -8,16 +8,24 @@ use twilight_model::{
         Interaction,
         application_command::{CommandData, CommandOptionValue},
         message_component::MessageComponentInteractionData,
-    }, channel::message::{
+    },
+    channel::message::{
         Component, MessageFlags,
         component::{ButtonStyle, Container, SeparatorSpacingSize},
-    }, id::{Id, marker::{ChannelMarker, UserMarker}},
+    },
+    id::{
+        Id,
+        marker::{ChannelMarker, UserMarker},
+    },
 };
 use twilight_util::builder::message::{
     ActionRowBuilder, ButtonBuilder, ContainerBuilder, SeparatorBuilder, TextDisplayBuilder,
 };
 
-use crate::db::{connection::{edit_bank_account_instruction, get_bank_account}, internal_types::{BankAccount, DbTransaction}};
+use crate::db::{
+    connection::{edit_bank_account_instruction, get_bank_account},
+    internal_types::{BankAccount, DbTransaction},
+};
 
 #[instrument(skip_all, err)]
 pub async fn run(
@@ -60,14 +68,18 @@ pub async fn run(
         return Ok(());
     }
 
-    let banker_role_id = match event.guild_id.ok_or_else(|| anyhow::anyhow!("No server id"))?.get() {
+    let banker_role_id = match event
+        .guild_id
+        .ok_or_else(|| anyhow::anyhow!("No server id"))?
+        .get()
+    {
         1579358941823897651 => Id::<UserMarker>::new(1579358967274938489), // iorath banker role id
-        _ => Id::<UserMarker>::new(1574742806226796645), // mu banker role id 
+        _ => Id::<UserMarker>::new(1574742806226796645),                   // mu banker role id
     };
 
     let orders_channel = match event.guild_id.unwrap().get() {
         1552880858736758944 => Id::<ChannelMarker>::new(1579358941823897651),
-        _ => state.configs.orders_channel
+        _ => state.configs.orders_channel,
     };
 
     if data.options.is_empty() {
@@ -102,8 +114,7 @@ pub async fn run(
         anyhow::bail!("Can't have negative amount")
     }
 
-    let cash = Cash::from_whole(amount as i64)
-        .ok_or_else(|| anyhow::anyhow!("overflow"))?;
+    let cash = Cash::from_whole(amount as i64).ok_or_else(|| anyhow::anyhow!("overflow"))?;
 
     let bank_account = get_bank_account(user_id)
         .await?
@@ -114,7 +125,11 @@ pub async fn run(
         frozen: bank_account.frozen,
     };
 
-    DbTransaction::new(vec![edit_bank_account_instruction(&new_bank_account).await?]).run().await?;
+    DbTransaction::new(vec![
+        edit_bank_account_instruction(&new_bank_account).await?,
+    ])
+    .run()
+    .await?;
 
     state
         .client
@@ -144,7 +159,7 @@ pub async fn pay_button(
 
     let orders_channel = match event.guild_id.unwrap().get() {
         1552880858736758944 => Id::<ChannelMarker>::new(1579358941823897651),
-        _ => state.configs.orders_channel
+        _ => state.configs.orders_channel,
     };
 
     let author_id = event
@@ -232,7 +247,7 @@ pub async fn refund_button(
 
     let orders_channel = match event.guild_id.unwrap().get() {
         1552880858736758944 => Id::<ChannelMarker>::new(1579358941823897651),
-        _ => state.configs.orders_channel
+        _ => state.configs.orders_channel,
     };
 
     let author_id = event
@@ -285,21 +300,22 @@ pub async fn refund_button(
         anyhow::bail!("no text display component in the container")
     };
 
-    let cash = Cash::from_whole(amount as i64)
-        .ok_or_else(|| anyhow::anyhow!("overflow"))?;
+    let cash = Cash::from_whole(amount as i64).ok_or_else(|| anyhow::anyhow!("overflow"))?;
 
     let bank_account = get_bank_account(customer)
         .await?
         .ok_or_else(|| anyhow::anyhow!("No bank account"))?;
     let new_bank_account = BankAccount {
         account_id: bank_account.account_id,
-        amount: bank_account.amount
-            + (cash.checked_div_int(3)
-            .unwrap_or(Cash::from_raw(0))),
+        amount: bank_account.amount + (cash.checked_div_int(3).unwrap_or(Cash::from_raw(0))),
         frozen: bank_account.frozen,
     };
 
-    DbTransaction::new(vec![edit_bank_account_instruction(&new_bank_account).await?]).run().await?;
+    DbTransaction::new(vec![
+        edit_bank_account_instruction(&new_bank_account).await?,
+    ])
+    .run()
+    .await?;
 
     state
         .client

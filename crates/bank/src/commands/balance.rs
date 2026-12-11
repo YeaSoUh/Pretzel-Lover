@@ -15,7 +15,12 @@ pub async fn run(
     event: Interaction,
     data: CommandData,
 ) -> anyhow::Result<()> {
-    defer(state.clone(), &event, event.authorizing_integration_owners.guild.is_none()).await?;
+    defer(
+        state.clone(),
+        &event,
+        event.authorizing_integration_owners.guild.is_none(),
+    )
+    .await?;
 
     let author_id = event
         .author_id()

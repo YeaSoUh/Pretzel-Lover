@@ -12,7 +12,10 @@ use twilight_model::{
 };
 use twilight_util::builder::embed::EmbedBuilder;
 
-use crate::db::{connection::{edit_bank_account_instruction, get_bank_account}, internal_types::{BankAccount, DbTransaction}};
+use crate::db::{
+    connection::{edit_bank_account_instruction, get_bank_account},
+    internal_types::{BankAccount, DbTransaction},
+};
 
 #[instrument(skip_all, err)]
 pub async fn run(
@@ -74,7 +77,8 @@ pub async fn run(
 
     let new_bank_account = BankAccount {
         account_id: user_id,
-        amount: old_bank_account.amount - Cash::from_whole(amount_to_remove).ok_or_else(|| anyhow::anyhow!("Overflow"))?,
+        amount: old_bank_account.amount
+            - Cash::from_whole(amount_to_remove).ok_or_else(|| anyhow::anyhow!("Overflow"))?,
         frozen: old_bank_account.frozen,
     };
     DbTransaction::new(vec![

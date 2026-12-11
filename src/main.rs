@@ -15,11 +15,13 @@ use twilight_gateway::{
 };
 use twilight_http::Client;
 use twilight_model::{
-    application::interaction::InteractionData,
-    gateway::payload::incoming::InteractionCreate,
+    application::interaction::InteractionData, gateway::payload::incoming::InteractionCreate,
 };
 
-use crate::{commands::get_commands, helpers::sync_configs::{get_receiver, set_watch}};
+use crate::{
+    commands::get_commands,
+    helpers::sync_configs::{get_receiver, set_watch},
+};
 
 #[tokio::main]
 async fn main() -> anyhow::Result<()> {

@@ -149,8 +149,15 @@ pub fn get_commands(configs: &Configs) -> anyhow::Result<Vec<Command>> {
             "Registers a new bank account (one account per user)",
             CommandType::ChatInput,
         )
-        .contexts(vec![InteractionContextType::Guild, InteractionContextType::BotDm, InteractionContextType::PrivateChannel])
-        .integration_types(vec![ApplicationIntegrationType::GuildInstall, ApplicationIntegrationType::UserInstall])
+        .contexts(vec![
+            InteractionContextType::Guild,
+            InteractionContextType::BotDm,
+            InteractionContextType::PrivateChannel,
+        ])
+        .integration_types(vec![
+            ApplicationIntegrationType::GuildInstall,
+            ApplicationIntegrationType::UserInstall,
+        ])
         .validate()?
         .build(),
         CommandBuilder::new(
@@ -158,8 +165,15 @@ pub fn get_commands(configs: &Configs) -> anyhow::Result<Vec<Command>> {
             "Delete your bank account",
             CommandType::ChatInput,
         )
-        .contexts(vec![InteractionContextType::Guild, InteractionContextType::BotDm, InteractionContextType::PrivateChannel])
-        .integration_types(vec![ApplicationIntegrationType::GuildInstall, ApplicationIntegrationType::UserInstall])
+        .contexts(vec![
+            InteractionContextType::Guild,
+            InteractionContextType::BotDm,
+            InteractionContextType::PrivateChannel,
+        ])
+        .integration_types(vec![
+            ApplicationIntegrationType::GuildInstall,
+            ApplicationIntegrationType::UserInstall,
+        ])
         .validate()?
         .build(),
         CommandBuilder::new(
@@ -169,8 +183,15 @@ pub fn get_commands(configs: &Configs) -> anyhow::Result<Vec<Command>> {
         )
         .option(UserBuilder::new("user", "Who to pay").required(true))
         .option(IntegerBuilder::new("amount", "Amount to transfer").required(true))
-        .contexts(vec![InteractionContextType::Guild, InteractionContextType::BotDm, InteractionContextType::PrivateChannel])
-        .integration_types(vec![ApplicationIntegrationType::GuildInstall, ApplicationIntegrationType::UserInstall])
+        .contexts(vec![
+            InteractionContextType::Guild,
+            InteractionContextType::BotDm,
+            InteractionContextType::PrivateChannel,
+        ])
+        .integration_types(vec![
+            ApplicationIntegrationType::GuildInstall,
+            ApplicationIntegrationType::UserInstall,
+        ])
         .validate()?
         .build(),
         CommandBuilder::new(
@@ -181,8 +202,15 @@ pub fn get_commands(configs: &Configs) -> anyhow::Result<Vec<Command>> {
         .option(UserBuilder::new("user", "Who to pay").required(true))
         .option(IntegerBuilder::new("amount", "Amount to transfer").required(true))
         .option(IntegerBuilder::new("interval_hours", "How often to pay").required(true))
-        .contexts(vec![InteractionContextType::Guild, InteractionContextType::BotDm, InteractionContextType::PrivateChannel])
-        .integration_types(vec![ApplicationIntegrationType::GuildInstall, ApplicationIntegrationType::UserInstall])
+        .contexts(vec![
+            InteractionContextType::Guild,
+            InteractionContextType::BotDm,
+            InteractionContextType::PrivateChannel,
+        ])
+        .integration_types(vec![
+            ApplicationIntegrationType::GuildInstall,
+            ApplicationIntegrationType::UserInstall,
+        ])
         .validate()?
         .build(),
         CommandBuilder::new(
@@ -197,8 +225,15 @@ pub fn get_commands(configs: &Configs) -> anyhow::Result<Vec<Command>> {
             )
             .required(false),
         )
-        .contexts(vec![InteractionContextType::Guild, InteractionContextType::BotDm, InteractionContextType::PrivateChannel])
-        .integration_types(vec![ApplicationIntegrationType::GuildInstall, ApplicationIntegrationType::UserInstall])
+        .contexts(vec![
+            InteractionContextType::Guild,
+            InteractionContextType::BotDm,
+            InteractionContextType::PrivateChannel,
+        ])
+        .integration_types(vec![
+            ApplicationIntegrationType::GuildInstall,
+            ApplicationIntegrationType::UserInstall,
+        ])
         .validate()?
         .build(),
         CommandBuilder::new(
@@ -218,8 +253,15 @@ pub fn get_commands(configs: &Configs) -> anyhow::Result<Vec<Command>> {
         .validate()?
         .build(),
         CommandBuilder::new("salaries", "Check your salaries", CommandType::ChatInput)
-            .contexts(vec![InteractionContextType::Guild, InteractionContextType::BotDm, InteractionContextType::PrivateChannel])
-            .integration_types(vec![ApplicationIntegrationType::GuildInstall, ApplicationIntegrationType::UserInstall])
+            .contexts(vec![
+                InteractionContextType::Guild,
+                InteractionContextType::BotDm,
+                InteractionContextType::PrivateChannel,
+            ])
+            .integration_types(vec![
+                ApplicationIntegrationType::GuildInstall,
+                ApplicationIntegrationType::UserInstall,
+            ])
             .validate()?
             .build(),
         CommandBuilder::new(
@@ -231,40 +273,36 @@ pub fn get_commands(configs: &Configs) -> anyhow::Result<Vec<Command>> {
             StringBuilder::new("id", "Provide an id of a salary to remove (in /salaries)")
                 .required(true),
         )
-        .contexts(vec![InteractionContextType::Guild, InteractionContextType::BotDm, InteractionContextType::PrivateChannel])
-        .integration_types(vec![ApplicationIntegrationType::GuildInstall, ApplicationIntegrationType::UserInstall])
+        .contexts(vec![
+            InteractionContextType::Guild,
+            InteractionContextType::BotDm,
+            InteractionContextType::PrivateChannel,
+        ])
+        .integration_types(vec![
+            ApplicationIntegrationType::GuildInstall,
+            ApplicationIntegrationType::UserInstall,
+        ])
         .validate()?
         .build(),
-        CommandBuilder::new(
-            "sell",
-            "Sell uranium for magells",
-            CommandType::ChatInput,
-        )
-        .option(
-            StringBuilder::new("bank", "Which bank to sell at")
-                .required(true)
-                .choices(configs.banks.clone()),
-        )
-        .contexts(vec![InteractionContextType::Guild])
-        .integration_types(vec![ApplicationIntegrationType::GuildInstall])
-        .validate()?
-        .build(),
+        CommandBuilder::new("sell", "Sell uranium for magells", CommandType::ChatInput)
+            .option(
+                StringBuilder::new("bank", "Which bank to sell at")
+                    .required(true)
+                    .choices(configs.banks.clone()),
+            )
+            .contexts(vec![InteractionContextType::Guild])
+            .integration_types(vec![ApplicationIntegrationType::GuildInstall])
+            .validate()?
+            .build(),
         CommandBuilder::new(
             "buy",
             "Sell magells for uranium, a banker will deliver it to you",
             CommandType::ChatInput,
         )
+        .option(IntegerBuilder::new("amount", "Which bank to sell at").required(true))
+        .option(StringBuilder::new("planet_id", "Planet id to drop off at").required(true))
         .option(
-            IntegerBuilder::new("amount", "Which bank to sell at")
-                .required(true)
-        )
-        .option(
-            StringBuilder::new("planet_id", "Planet id to drop off at")
-                .required(true)
-        )
-        .option(
-            StringBuilder::new("coordinates", "Delivery coordinates to drop off at")
-                .required(true)
+            StringBuilder::new("coordinates", "Delivery coordinates to drop off at").required(true),
         )
         .contexts(vec![InteractionContextType::Guild])
         .integration_types(vec![ApplicationIntegrationType::GuildInstall])
@@ -296,7 +334,9 @@ pub async fn cmd_handler(
         "freeze_bank_account" => bank::commands::freeze::run(state, event, data).await,
         "register_bank_account" => bank::commands::register::run(state, event, data).await,
         "delete_bank_account" => bank::commands::delete_account::run(state, event, data).await,
-        "user_bank_information" => bank::commands::account_information::run(state, event, data).await,
+        "user_bank_information" => {
+            bank::commands::account_information::run(state, event, data).await
+        }
         "transfer" => bank::commands::transfer::run(state, event, data).await,
         "salary" => bank::commands::salary::run(state, event, data).await,
         "salaries" => bank::commands::salaries_list::run(state, event, data).await,
@@ -329,7 +369,9 @@ pub async fn modal_handler(
         id if id.starts_with("edit_modal") => {
             commands::pretzel::edit::modal(state, event, data).await
         }
-        id if id.starts_with("deposit_modal") => bank::commands::deposit::modal(state, event, data).await,
+        id if id.starts_with("deposit_modal") => {
+            bank::commands::deposit::modal(state, event, data).await
+        }
         _ => unreachable!("Non existent modal"),
     };
 

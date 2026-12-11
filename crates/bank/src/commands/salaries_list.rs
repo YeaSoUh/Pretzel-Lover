@@ -21,7 +21,10 @@ use twilight_util::builder::{
     },
 };
 
-use crate::db::{connection::{get_bank_account, search_salaries}, internal_types::Salary};
+use crate::db::{
+    connection::{get_bank_account, search_salaries},
+    internal_types::Salary,
+};
 
 #[instrument(skip_all, err)]
 pub async fn run(

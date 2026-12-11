@@ -19,7 +19,12 @@ pub async fn run(
     event: Interaction,
     data: CommandData,
 ) -> anyhow::Result<()> {
-    defer(state.clone(), &event, event.authorizing_integration_owners.guild.is_none()).await?;
+    defer(
+        state.clone(),
+        &event,
+        event.authorizing_integration_owners.guild.is_none(),
+    )
+    .await?;
 
     if data.options.is_empty() {
         anyhow::bail!("No options")

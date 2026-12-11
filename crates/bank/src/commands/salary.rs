@@ -9,7 +9,10 @@ use twilight_model::application::interaction::{
     application_command::{CommandData, CommandOptionValue},
 };
 
-use crate::db::{connection::edit_salary_instruction, internal_types::{DbTransaction, Salary}};
+use crate::db::{
+    connection::edit_salary_instruction,
+    internal_types::{DbTransaction, Salary},
+};
 
 #[instrument(skip_all, err)]
 pub async fn run(
@@ -17,8 +20,13 @@ pub async fn run(
     event: Interaction,
     data: CommandData,
 ) -> anyhow::Result<()> {
-    defer(state.clone(), &event, event.authorizing_integration_owners.guild.is_none()).await?;
-    
+    defer(
+        state.clone(),
+        &event,
+        event.authorizing_integration_owners.guild.is_none(),
+    )
+    .await?;
+
     let user_id_from = event
         .author_id()
         .ok_or_else(|| anyhow::anyhow!("No author id"))?;
