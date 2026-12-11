@@ -268,7 +268,9 @@ pub async fn refund_button(
     };
 
     let cash = Cash::from_whole(amount as i64)
-        .ok_or_else(|| anyhow::anyhow!("overflow"))?;
+        .ok_or_else(|| anyhow::anyhow!("overflow"))?
+        .checked_div_int(3)
+        .unwrap_or(Cash::from_raw(0));
 
     let bank_account = get_bank_account(customer)
         .await?
@@ -276,8 +278,7 @@ pub async fn refund_button(
     let new_bank_account = BankAccount {
         account_id: bank_account.account_id,
         amount: bank_account.amount
-            + (cash.checked_div_int(3)
-            .unwrap_or(Cash::from_raw(0))),
+            + (cash),
         frozen: bank_account.frozen,
     };
 
