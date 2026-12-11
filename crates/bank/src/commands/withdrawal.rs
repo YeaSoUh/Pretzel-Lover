@@ -95,19 +95,14 @@ pub async fn run(
     }
 
     let cash = Cash::from_whole(amount as i64)
-        .ok_or_else(|| anyhow::anyhow!("overflow"))?
-        .checked_mul_int(3)
-        .unwrap_or(Cash::from_raw(0));
-
-    debug!(amount);
-    debug!("{}", cash.raw());
+        .ok_or_else(|| anyhow::anyhow!("overflow"))?;
 
     let bank_account = get_bank_account(user_id)
         .await?
         .ok_or_else(|| anyhow::anyhow!("No bank account"))?;
     let new_bank_account = BankAccount {
         account_id: bank_account.account_id,
-        amount: bank_account.amount - (Cash::from_whole(amount as i64).ok_or_else(|| anyhow::anyhow!("overflow"))?),
+        amount: bank_account.amount - (cash),
         frozen: bank_account.frozen,
     };
 
@@ -126,7 +121,7 @@ pub async fn run(
         ])
         .await?;
 
-    respond(state.clone(), &event.token, &format!("Buy order placed, charged {} magells for {:#} uranium.", amount, cash)).await?;
+    respond(state.clone(), &event.token, &format!("Buy order placed, charged {} magells for {:#} uranium.", amount, cash.checked_mul_int(3).unwrap_or(Cash::from_raw(0)))).await?;
 
     Ok(())
 }
