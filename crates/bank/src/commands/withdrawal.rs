@@ -73,7 +73,7 @@ pub async fn run(
         .ok_or_else(|| anyhow::anyhow!("No server id"))?
         .get()
     {
-        1579358941823897651 => Id::<UserMarker>::new(1579358967274938489), // iorath banker role id
+        1552880858736758944 => Id::<UserMarker>::new(1579358967274938489), // iorath banker role id
         _ => Id::<UserMarker>::new(1574742806226796645),                   // mu banker role id
     };
 
