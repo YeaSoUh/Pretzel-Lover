@@ -9,11 +9,14 @@ use twilight_model::{
         application_command::{CommandData, CommandOptionValue},
         message_component::MessageComponentInteractionData,
         modal::{ModalInteractionComponent, ModalInteractionData},
-    }, channel::message::{
+    },
+    channel::message::{
         Component, MessageFlags,
         component::{ButtonStyle, Container, SeparatorSpacingSize, TextInput, TextInputStyle},
-    }, id::{
-        Id, marker::{ChannelMarker, MessageMarker, UserMarker},
+    },
+    id::{
+        Id,
+        marker::{ChannelMarker, MessageMarker, UserMarker},
     },
 };
 use twilight_util::builder::{
@@ -130,6 +133,10 @@ pub async fn run(
         &Bank::Iratha => Id::<ChannelMarker>::new(1579358941823897651),
         _ => state.configs.orders_channel,
     };
+    let banker_role_id = match &bank {
+        &Bank::Iratha => Id::<UserMarker>::new(1579358967274938489), // iorath banker role id
+        _ => Id::<UserMarker>::new(1574742806226796645),             // mu banker role id
+    };
 
     let bank_account = match get_bank_account(user_id).await? {
         Some(bank) => bank,
@@ -172,7 +179,7 @@ pub async fn run(
         .create_message(orders_channel)
         .flags(MessageFlags::IS_COMPONENTS_V2)
         .components(&[
-            TextDisplayBuilder::new("<@&1574742806226796645>")
+            TextDisplayBuilder::new(format!("<@&{}>", banker_role_id))
                 .build()
                 .into(),
             deposit_container(
@@ -262,7 +269,7 @@ pub async fn modal(
 
     let orders_channel = match event.guild_id.unwrap().get() {
         1552880858736758944 => Id::<ChannelMarker>::new(1579358941823897651), // iorath bank orders
-        _ => state.configs.orders_channel
+        _ => state.configs.orders_channel,
     };
 
     let mut amount_uranium = "";
@@ -393,7 +400,7 @@ pub async fn modal(
 
     state
         .client
-        .update_message(state.configs.orders_channel, message_id)
+        .update_message(orders_channel, message_id)
         .components(Some(&[deposit_container(
             customer,
             Some(
