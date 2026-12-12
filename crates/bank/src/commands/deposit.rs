@@ -410,7 +410,7 @@ pub async fn modal(
             ),
             bank,
             row,
-            Some(amount_uranium),
+            Some((amount_uranium, amount_uranium.checked_div(3).ok_or_else(|| anyhow::anyhow!("Didn't divide by 3"))?)),
             true,
         )
         .into()]))
@@ -431,7 +431,7 @@ fn deposit_container(
     banker: Option<Id<UserMarker>>,
     bank: Bank,
     row: i32,
-    amount: Option<i32>,
+    amount: Option<(i32, i32)>,
     button_disabled: bool,
 ) -> Container {
     let mut builder = ContainerBuilder::new()
@@ -463,11 +463,11 @@ fn deposit_container(
         );
 
     if let Some(banker_id) = banker
-        && let Some(amount) = amount
+        && let Some((uranium, magells)) = amount
         && button_disabled
     {
         builder = builder.component(
-            TextDisplayBuilder::new(format!("-# Claimed by <@{}>, paid: {}", banker_id, amount))
+            TextDisplayBuilder::new(format!("-# Claimed by <@{}>, uranium received: {}, magells paid: {}", banker_id, uranium, magells))
                 .build(),
         );
     }
