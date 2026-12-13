@@ -15,7 +15,7 @@ use twilight_gateway::{
 };
 use twilight_http::Client;
 use twilight_model::{
-    application::interaction::InteractionData, gateway::payload::{incoming::InteractionCreate, outgoing::UpdateVoiceState}, id::Id,
+    application::interaction::InteractionData, gateway::payload::incoming::InteractionCreate,
 };
 
 use crate::{
@@ -69,19 +69,9 @@ async fn main() -> anyhow::Result<()> {
     tokio::spawn(establish_salaries(Arc::clone(&state)));
     set_watch(Arc::clone(&state))?;
 
-    let sender = shard.sender();
-
     let state_rx = get_receiver().ok_or_else(|| anyhow::anyhow!("State watch wasn't initiated"))?;
 
     let task = tokio::spawn(dispatcher(shard, shutdown_rx.clone(), state_rx));
-
-    tokio::spawn(async move { 
-        let join = UpdateVoiceState::new(Id::new(1559771694145601566), Some(Id::new(1575976423578013756)), false, true);
-        if let Err(err) = sender.command(&join) {
-            eprintln!("Failed to join voice: {err:?}");
-            return;
-        }
-    });
 
     signal::ctrl_c().await?;
     _ = shutdown_tx.send(true);
