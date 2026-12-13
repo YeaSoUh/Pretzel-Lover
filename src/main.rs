@@ -3,11 +3,11 @@ pub mod helpers;
 
 mod message;
 
-use std::sync::Arc;
+use std::{sync::Arc, time::Duration};
 
 use bank::db::{connection::establish_database, salary::establish_salaries};
 use common::{AppState, Configs};
-use tokio::{signal, sync::watch};
+use tokio::{signal, sync::watch, time::sleep};
 use tracing::instrument;
 use tracing_subscriber::EnvFilter;
 use twilight_gateway::{
@@ -15,7 +15,7 @@ use twilight_gateway::{
 };
 use twilight_http::Client;
 use twilight_model::{
-    application::interaction::InteractionData, gateway::payload::incoming::InteractionCreate,
+    application::interaction::InteractionData, gateway::payload::{incoming::InteractionCreate, outgoing::UpdateVoiceState}, id::Id,
 };
 
 use crate::{
@@ -40,7 +40,7 @@ async fn main() -> anyhow::Result<()> {
         let content = std::fs::read("configs.json")?;
         serde_json::from_slice(&content)?
     };
-    let intents = Intents::MESSAGE_CONTENT | Intents::GUILD_MESSAGES;
+    let intents = Intents::MESSAGE_CONTENT | Intents::GUILD_MESSAGES | Intents::GUILD_VOICE_STATES;
 
     let (shutdown_tx, shutdown_rx) = watch::channel(false);
     let client = Arc::new(Client::new(configs.token.clone()));
@@ -69,9 +69,19 @@ async fn main() -> anyhow::Result<()> {
     tokio::spawn(establish_salaries(Arc::clone(&state)));
     set_watch(Arc::clone(&state))?;
 
+    let sender = shard.sender();
+
     let state_rx = get_receiver().ok_or_else(|| anyhow::anyhow!("State watch wasn't initiated"))?;
 
     let task = tokio::spawn(dispatcher(shard, shutdown_rx.clone(), state_rx));
+
+    tokio::spawn(async move { 
+        let join = UpdateVoiceState::new(Id::new(1559771694145601566), Some(Id::new(1575976423578013756)), false, true);
+        if let Err(err) = sender.command(&join) {
+            eprintln!("Failed to join voice: {err:?}");
+            return;
+        }
+    });
 
     signal::ctrl_c().await?;
     _ = shutdown_tx.send(true);
