@@ -3,11 +3,11 @@ pub mod helpers;
 
 mod message;
 
-use std::{sync::Arc, time::Duration};
+use std::sync::Arc;
 
 use bank::db::{connection::establish_database, salary::establish_salaries};
 use common::{AppState, Configs};
-use tokio::{signal, sync::watch, time::sleep};
+use tokio::{signal, sync::watch};
 use tracing::instrument;
 use tracing_subscriber::EnvFilter;
 use twilight_gateway::{
