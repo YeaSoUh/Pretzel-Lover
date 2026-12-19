@@ -1,4 +1,4 @@
-use std::{str::FromStr, sync::Arc};
+use std::{fmt, str::FromStr, sync::Arc};
 
 use common::{AppState, defer, respond};
 use db::helpers::cash::Cash;
@@ -34,9 +34,24 @@ use crate::db::{
     internal_types::{BankAccount, BankData, DbTransaction},
 };
 
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub struct Coordinates {
+    pub planet_id: String,
+    pub lat: i16,
+    pub lon: i16,
+}
+
+impl fmt::Display for Coordinates {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let ns = if self.lat >= 0 { 'N' } else { 'S' };
+        let ew = if self.lon >= 0 { 'E' } else { 'W' };
+        write!(f, "{} {}{} {}{}", self.planet_id, self.lat.unsigned_abs(), ns, self.lon.unsigned_abs(), ew)
+    }
+}
+
 #[derive(Debug, Clone)]
 pub enum Bank {
-    NA,
+    NA, // NA is New Astruxia
     Aeusvane,
     Iratha,
     Athenaeum,
@@ -82,6 +97,15 @@ impl Bank {
             Bank::Athenaeum => 5,
             Bank::Iratha => 3,
             _ => 1,
+        }
+    }
+
+    pub fn coordinates(&self) -> Coordinates {
+        match self {
+            Bank::NA => Coordinates {planet_id: String::from("14219-3"), lat: 17, lon: -81},
+            Bank::Athenaeum => Coordinates {planet_id: String::from("12700-3"), lat: 64, lon: -6},
+            Bank::Iratha => Coordinates {planet_id: String::from("15810-3"), lat: 40, lon: -50},
+            _ => Coordinates {planet_id: String::from("0"), lat: 0, lon: 0},
         }
     }
 }
@@ -198,8 +222,8 @@ pub async fn run(
         state.clone(),
         &event.token,
         &format!(
-            "Your order has been placed. Please place uranium in row `{}` of the {}.",
-            bankdata.changed_row, bank
+            "Your order has been placed. Please place uranium in row `{}` of the {} ({}).",
+            bankdata.changed_row, bank, bank.coordinates()
         ),
     )
     .await?;
