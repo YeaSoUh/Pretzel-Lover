@@ -45,7 +45,7 @@ impl fmt::Display for Coordinates {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         let ns = if self.lat >= 0 { 'N' } else { 'S' };
         let ew = if self.lon >= 0 { 'E' } else { 'W' };
-        write!(f, "{} {}{} {}{}", self.planet_id, self.lat.unsigned_abs(), ns, self.lon.unsigned_abs(), ew)
+        write!(f, "{}, {}{} {}{}", self.planet_id, self.lat.unsigned_abs(), ns, self.lon.unsigned_abs(), ew)
     }
 }
 
