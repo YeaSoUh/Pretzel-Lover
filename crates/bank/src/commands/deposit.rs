@@ -45,7 +45,15 @@ impl fmt::Display for Coordinates {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         let ns = if self.lat >= 0 { 'N' } else { 'S' };
         let ew = if self.lon >= 0 { 'E' } else { 'W' };
-        write!(f, "{}, {}{} {}{}", self.planet_id, self.lat.unsigned_abs(), ns, self.lon.unsigned_abs(), ew)
+        write!(
+            f,
+            "{}, {}{} {}{}",
+            self.planet_id,
+            self.lat.unsigned_abs(),
+            ns,
+            self.lon.unsigned_abs(),
+            ew
+        )
     }
 }
 
@@ -102,10 +110,26 @@ impl Bank {
 
     pub fn coordinates(&self) -> Coordinates {
         match self {
-            Bank::NA => Coordinates {planet_id: String::from("14219-3"), lat: 17, lon: -81},
-            Bank::Athenaeum => Coordinates {planet_id: String::from("12700-3"), lat: 64, lon: -6},
-            Bank::Iratha => Coordinates {planet_id: String::from("15810-3"), lat: 40, lon: -50},
-            _ => Coordinates {planet_id: String::from("0"), lat: 0, lon: 0},
+            Bank::NA => Coordinates {
+                planet_id: String::from("14219-3"),
+                lat: 17,
+                lon: -81,
+            },
+            Bank::Athenaeum => Coordinates {
+                planet_id: String::from("12700-3"),
+                lat: 64,
+                lon: -6,
+            },
+            Bank::Iratha => Coordinates {
+                planet_id: String::from("15810-3"),
+                lat: 40,
+                lon: -50,
+            },
+            _ => Coordinates {
+                planet_id: String::from("0"),
+                lat: 0,
+                lon: 0,
+            },
         }
     }
 }
@@ -223,7 +247,9 @@ pub async fn run(
         &event.token,
         &format!(
             "Your order has been placed. Please place uranium in row `{}` of the {} ({}).",
-            bankdata.changed_row, bank, bank.coordinates()
+            bankdata.changed_row,
+            bank,
+            bank.coordinates()
         ),
     )
     .await?;
@@ -434,7 +460,12 @@ pub async fn modal(
             ),
             bank,
             row,
-            Some((amount_uranium, amount_uranium.checked_div(3).ok_or_else(|| anyhow::anyhow!("Didn't divide by 3"))?)),
+            Some((
+                amount_uranium,
+                amount_uranium
+                    .checked_div(3)
+                    .ok_or_else(|| anyhow::anyhow!("Didn't divide by 3"))?,
+            )),
             true,
         )
         .into()]))
@@ -491,8 +522,11 @@ fn deposit_container(
         && button_disabled
     {
         builder = builder.component(
-            TextDisplayBuilder::new(format!("-# Claimed by <@{}>, uranium received: {}, magells paid: {}", banker_id, uranium, magells))
-                .build(),
+            TextDisplayBuilder::new(format!(
+                "-# Claimed by <@{}>, uranium received: {}, magells paid: {}",
+                banker_id, uranium, magells
+            ))
+            .build(),
         );
     }
 

@@ -446,9 +446,7 @@ pub async fn update_bank_row_query_instruction(
                 )
                 .finally(sea_query::Func::cust("json_insert").args([
                     sea_query::Expr::col((Banks::Table, Banks::RowsBusy)).into(),
-                    sea_query::Expr::cust(format!(
-                        r#"'$[' || json_array_length({col}) || ']'"#
-                    )),
+                    sea_query::Expr::cust(format!(r#"'$[' || json_array_length({col}) || ']'"#)),
                     sea_query::Expr::cust_with_values(free_row_sql, [candidates]),
                 ]));
 

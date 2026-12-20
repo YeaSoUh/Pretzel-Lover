@@ -15,7 +15,9 @@ use twilight_gateway::{
 };
 use twilight_http::Client;
 use twilight_model::{
-    application::interaction::InteractionData, gateway::payload::incoming::InteractionCreate,
+    application::interaction::InteractionData,
+    channel::message::{AllowedMentions, MentionType},
+    gateway::payload::incoming::InteractionCreate,
 };
 
 use crate::{
@@ -43,7 +45,16 @@ async fn main() -> anyhow::Result<()> {
     let intents = Intents::MESSAGE_CONTENT | Intents::GUILD_MESSAGES | Intents::GUILD_VOICE_STATES;
 
     let (shutdown_tx, shutdown_rx) = watch::channel(false);
-    let client = Arc::new(Client::new(configs.token.clone()));
+    let client = Arc::new(
+        Client::builder()
+            .token(configs.token.clone())
+            .default_allowed_mentions(AllowedMentions {
+                parse: vec![MentionType::Users, MentionType::Roles],
+                replied_user: true,
+                ..Default::default()
+            })
+            .build(),
+    );
     let shard = Shard::new(ShardId::ONE, configs.token.clone(), intents);
 
     let application_id = {

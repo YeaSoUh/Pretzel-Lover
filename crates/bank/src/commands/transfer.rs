@@ -82,6 +82,7 @@ pub async fn run(
         .create_message(state.configs.logging_channel)
         .flags(MessageFlags::IS_COMPONENTS_V2)
         .components(&[payment.to_component()])
+        .allowed_mentions(None)
         .await?;
 
     let mut embed_builder = EmbedBuilder::new()

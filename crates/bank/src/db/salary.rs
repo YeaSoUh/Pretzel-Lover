@@ -103,6 +103,7 @@ async fn pay_salary(
         .create_message(state.configs.logging_channel)
         .flags(MessageFlags::IS_COMPONENTS_V2)
         .components(&[salary.to_component()])
+        .allowed_mentions(None)
         .await?;
 
     Ok(())

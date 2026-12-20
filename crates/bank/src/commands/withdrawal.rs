@@ -19,7 +19,10 @@ use twilight_util::builder::message::{
     ActionRowBuilder, ButtonBuilder, ContainerBuilder, SeparatorBuilder, TextDisplayBuilder,
 };
 
-use crate::db::{connection::{edit_bank_account_instruction, get_bank_account}, internal_types::{BankAccount, DbTransaction}};
+use crate::db::{
+    connection::{edit_bank_account_instruction, get_bank_account},
+    internal_types::{BankAccount, DbTransaction},
+};
 
 #[instrument(skip_all, err)]
 pub async fn run(
@@ -94,8 +97,7 @@ pub async fn run(
         anyhow::bail!("Can't have negative amount")
     }
 
-    let cash = Cash::from_whole(amount as i64)
-        .ok_or_else(|| anyhow::anyhow!("overflow"))?;
+    let cash = Cash::from_whole(amount as i64).ok_or_else(|| anyhow::anyhow!("overflow"))?;
 
     let bank_account = get_bank_account(user_id)
         .await?
@@ -106,7 +108,11 @@ pub async fn run(
         frozen: bank_account.frozen,
     };
 
-    DbTransaction::new(vec![edit_bank_account_instruction(&new_bank_account).await?]).run().await?;
+    DbTransaction::new(vec![
+        edit_bank_account_instruction(&new_bank_account).await?,
+    ])
+    .run()
+    .await?;
 
     state
         .client
@@ -121,7 +127,16 @@ pub async fn run(
         ])
         .await?;
 
-    respond(state.clone(), &event.token, &format!("Buy order placed. Charged {} magells for {:#} uranium.", amount, cash.checked_mul_int(3).unwrap_or(Cash::from_raw(0)))).await?;
+    respond(
+        state.clone(),
+        &event.token,
+        &format!(
+            "Buy order placed. Charged {} magells for {:#} uranium.",
+            amount,
+            cash.checked_mul_int(3).unwrap_or(Cash::from_raw(0))
+        ),
+    )
+    .await?;
 
     Ok(())
 }
@@ -277,12 +292,15 @@ pub async fn refund_button(
         .ok_or_else(|| anyhow::anyhow!("No bank account"))?;
     let new_bank_account = BankAccount {
         account_id: bank_account.account_id,
-        amount: bank_account.amount
-            + (cash),
+        amount: bank_account.amount + (cash),
         frozen: bank_account.frozen,
     };
 
-    DbTransaction::new(vec![edit_bank_account_instruction(&new_bank_account).await?]).run().await?;
+    DbTransaction::new(vec![
+        edit_bank_account_instruction(&new_bank_account).await?,
+    ])
+    .run()
+    .await?;
 
     state
         .client
