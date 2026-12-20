@@ -92,13 +92,14 @@ pub async fn run(
         .create_message(state.configs.logging_channel)
         .embeds(&[EmbedBuilder::new()
             .title("Magells have disappeared?")
-            .color(0x02ff00)
+            .color(0xFF0000)
             .description(format!(
-                "By: <@{}>\nDisappeared from: <@{}>\nAmount: {}",
+                "By: <@{}>\nRemoved from: <@{}>\nAmount: {}",
                 author_id, user_id, amount_to_remove
             ))
             .validate()?
             .build()])
+        .allowed_mentions(None)
         .await?;
 
     respond(

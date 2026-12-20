@@ -108,6 +108,7 @@ pub async fn run(
             ))
             .validate()?
             .build()])
+        .allowed_mentions(None)
         .await?;
 
     respond(
