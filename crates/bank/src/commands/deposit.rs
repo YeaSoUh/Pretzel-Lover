@@ -222,7 +222,7 @@ pub async fn run(
     .ok_or_else(|| anyhow::anyhow!("No row"))?
     .try_into()?;
 
-    state
+    let message = state
         .client
         .create_message(orders_channel)
         .flags(MessageFlags::IS_COMPONENTS_V2)
@@ -240,7 +240,7 @@ pub async fn run(
             )
             .into(),
         ])
-        .await?;
+        .await?.model().await?;
 
     respond(
         state.clone(),
@@ -253,6 +253,29 @@ pub async fn run(
         ),
     )
     .await?;
+
+    state
+        .client
+        .create_pin(message.channel_id, message.id)
+        .await?;
+
+    let container = ContainerBuilder::new()
+        .accent_color(Some(0xE72323))
+        .spoiler(false)
+        .component(TextDisplayBuilder::new("# SELL ORDER PLACED").build())
+        .component(SeparatorBuilder::new().build())
+        .component(
+            TextDisplayBuilder::new(format!("<@{}> claimed row {} at {}", user_id, bankdata.changed_row, bank)).build(),
+        )
+        .build();
+
+    state
+        .client
+        .create_message(state.configs.logging_channel)
+        .flags(MessageFlags::IS_COMPONENTS_V2)
+        .components(&[container.into()])
+        .allowed_mentions(None)
+        .await?;
 
     Ok(())
 }
@@ -477,6 +500,29 @@ pub async fn modal(
         .update_response(&event.token)
         .content(Some("Everything went successfully!"))
         .await?;
+
+    state
+        .client
+        .delete_pin(order_message.channel_id, order_message.id)
+        .await?;
+
+    let container = ContainerBuilder::new()
+            .accent_color(Some(0xE72323))
+            .spoiler(false)
+            .component(TextDisplayBuilder::new("# SELL ORDER COMPLETED").build())
+            .component(SeparatorBuilder::new().build())
+            .component(
+                TextDisplayBuilder::new(format!("Sell order handled by <@{}>\nFrom: <@{}>\nUranium: {}\nMagells received: {}\nRow {} freed", event.author_id().unwrap(), customer, amount_uranium, amount_uranium.checked_div(3).unwrap(), row)).build(),
+            )
+            .build();
+    
+        state
+            .client
+            .create_message(state.configs.logging_channel)
+            .flags(MessageFlags::IS_COMPONENTS_V2)
+            .components(&[container.into()])
+            .allowed_mentions(None)
+            .await?;
 
     Ok(())
 }

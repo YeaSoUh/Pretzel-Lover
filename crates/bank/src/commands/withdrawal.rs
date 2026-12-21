@@ -97,14 +97,15 @@ pub async fn run(
         anyhow::bail!("Can't have negative amount")
     }
 
-    let cash = Cash::from_whole(amount as i64).ok_or_else(|| anyhow::anyhow!("overflow"))?;
+    let cash = Cash::from_whole(amount).ok_or_else(|| anyhow::anyhow!("overflow"))?;
+    let cash_magells = cash.checked_div_int(3).ok_or_else(|| anyhow::anyhow!("overflow"))?;
 
     let bank_account = get_bank_account(user_id)
         .await?
         .ok_or_else(|| anyhow::anyhow!("No bank account"))?;
     let new_bank_account = BankAccount {
         account_id: bank_account.account_id,
-        amount: bank_account.amount - (cash),
+        amount: bank_account.amount - (cash_magells),
         frozen: bank_account.frozen,
     };
 
@@ -114,7 +115,7 @@ pub async fn run(
     .run()
     .await?;
 
-    state
+    let message = state
         .client
         .create_message(state.configs.orders_channel)
         .flags(MessageFlags::IS_COMPONENTS_V2)
@@ -125,7 +126,7 @@ pub async fn run(
             withdrawal_container(&planet_id, &coordinates, user_id, None, cash, false, false)
                 .into(),
         ])
-        .await?;
+        .await?.model().await?;
 
     respond(
         state.clone(),
@@ -137,6 +138,29 @@ pub async fn run(
         ),
     )
     .await?;
+
+    state
+        .client
+        .create_pin(message.channel_id, message.id)
+        .await?;
+
+    let container = ContainerBuilder::new()
+        .accent_color(Some(0x216FE7))
+        .spoiler(false)
+        .component(TextDisplayBuilder::new("# NEW BUY ORDER").build())
+        .component(SeparatorBuilder::new().build())
+        .component(
+            TextDisplayBuilder::new(format!("<@{}> placed a buy order: {} uranium for {:#} magells", user_id, cash, cash_magells)).build(),
+        )
+        .build();
+
+    state
+        .client
+        .create_message(state.configs.logging_channel)
+        .flags(MessageFlags::IS_COMPONENTS_V2)
+        .components(&[container.into()])
+        .allowed_mentions(None)
+        .await?;
 
     Ok(())
 }
@@ -219,6 +243,29 @@ pub async fn pay_button(
         .interaction(state.application_id)
         .update_response(&event.token)
         .content(Some("Everything went successfully!"))
+        .await?;
+
+    state
+        .client
+        .delete_pin(message.channel_id, message.id)
+        .await?;
+
+    let container = ContainerBuilder::new()
+        .accent_color(Some(0x23E764))
+        .spoiler(false)
+        .component(TextDisplayBuilder::new("# BUY ORDER COMPLETED").build())
+        .component(SeparatorBuilder::new().build())
+        .component(
+            TextDisplayBuilder::new(format!("<@{}> paid <@{}>: {} uranium", author_id, customer, amount)).build(),
+        )
+        .build();
+
+    state
+        .client
+        .create_message(state.configs.logging_channel)
+        .flags(MessageFlags::IS_COMPONENTS_V2)
+        .components(&[container.into()])
+        .allowed_mentions(None)
         .await?;
 
     Ok(())
@@ -322,6 +369,29 @@ pub async fn refund_button(
         .interaction(state.application_id)
         .update_response(&event.token)
         .content(Some("Everything went successfully!"))
+        .await?;
+
+    state
+        .client
+        .delete_pin(message.channel_id, message.id)
+        .await?;
+
+    let container = ContainerBuilder::new()
+        .accent_color(Some(0xE72323))
+        .spoiler(false)
+        .component(TextDisplayBuilder::new("# BUY ORDER COMPLETED").build())
+        .component(SeparatorBuilder::new().build())
+        .component(
+            TextDisplayBuilder::new(format!("<@{}> refunded <@{}>: {} uranium/{} magells", author_id, customer, amount, Cash::from_whole(amount as i64).unwrap().checked_mul_int(3).ok_or_else(|| anyhow::anyhow!("overflow"))?)).build(),
+        )
+        .build();
+
+    state
+        .client
+        .create_message(state.configs.logging_channel)
+        .flags(MessageFlags::IS_COMPONENTS_V2)
+        .components(&[container.into()])
+        .allowed_mentions(None)
         .await?;
 
     Ok(())

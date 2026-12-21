@@ -299,7 +299,7 @@ pub fn get_commands(configs: &Configs) -> anyhow::Result<Vec<Command>> {
             "Sell magells for uranium, a banker will deliver it to you",
             CommandType::ChatInput,
         )
-        .option(IntegerBuilder::new("amount", "Which bank to sell at").required(true))
+        .option(IntegerBuilder::new("amount", "How many units of uranium to buy").required(true))
         .option(StringBuilder::new("planet_id", "Planet id to drop off at").required(true))
         .option(
             StringBuilder::new("coordinates", "Delivery coordinates to drop off at").required(true),
