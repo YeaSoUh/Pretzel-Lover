@@ -100,6 +100,7 @@ pub async fn run(
         .interaction(state.application_id)
         .create_followup(&event.token)
         .embeds(&[embed_builder.validate()?.build()])
+        .allowed_mentions(None)
         .await?;
 
     Ok(())
