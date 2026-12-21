@@ -183,6 +183,7 @@ pub fn get_commands(configs: &Configs) -> anyhow::Result<Vec<Command>> {
         )
         .option(UserBuilder::new("user", "Who to pay").required(true))
         .option(IntegerBuilder::new("amount", "Amount to transfer").required(true))
+        .option(StringBuilder::new("reason", "Reason to transfer").required(false))
         .contexts(vec![
             InteractionContextType::Guild,
             InteractionContextType::BotDm,
