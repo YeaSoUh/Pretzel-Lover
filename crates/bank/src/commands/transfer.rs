@@ -7,8 +7,7 @@ use twilight_model::{
     application::interaction::{
         Interaction,
         application_command::{CommandData, CommandOptionValue},
-    },
-    channel::message::MessageFlags,
+    }, channel::message::{AllowedMentions, MessageFlags},
 };
 use twilight_util::builder::embed::{EmbedBuilder, EmbedFieldBuilder};
 
@@ -82,7 +81,7 @@ pub async fn run(
         .create_message(state.configs.logging_channel)
         .flags(MessageFlags::IS_COMPONENTS_V2)
         .components(&[payment.to_component()])
-        .allowed_mentions(None)
+        .allowed_mentions(Some(&AllowedMentions::default()))
         .await?;
 
     let mut embed_builder = EmbedBuilder::new()
@@ -100,7 +99,7 @@ pub async fn run(
         .interaction(state.application_id)
         .create_followup(&event.token)
         .embeds(&[embed_builder.validate()?.build()])
-        .allowed_mentions(None)
+        .allowed_mentions(Some(&AllowedMentions::default()))
         .await?;
 
     Ok(())

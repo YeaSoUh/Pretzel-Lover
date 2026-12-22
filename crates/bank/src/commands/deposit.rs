@@ -9,12 +9,9 @@ use twilight_model::{
         application_command::{CommandData, CommandOptionValue},
         message_component::MessageComponentInteractionData,
         modal::{ModalInteractionComponent, ModalInteractionData},
-    },
-    channel::message::{
-        Component, MessageFlags,
-        component::{ButtonStyle, Container, SeparatorSpacingSize, TextInput, TextInputStyle},
-    },
-    id::{
+    }, channel::message::{
+        AllowedMentions, Component, MessageFlags, component::{ButtonStyle, Container, SeparatorSpacingSize, TextInput, TextInputStyle},
+    }, id::{
         Id,
         marker::{ChannelMarker, MessageMarker, UserMarker},
     },
@@ -274,7 +271,7 @@ pub async fn run(
         .create_message(state.configs.logging_channel)
         .flags(MessageFlags::IS_COMPONENTS_V2)
         .components(&[container.into()])
-        .allowed_mentions(None)
+        .allowed_mentions(Some(&AllowedMentions::default()))
         .await?;
 
     Ok(())
@@ -521,7 +518,7 @@ pub async fn modal(
             .create_message(state.configs.logging_channel)
             .flags(MessageFlags::IS_COMPONENTS_V2)
             .components(&[container.into()])
-            .allowed_mentions(None)
+            .allowed_mentions(Some(&AllowedMentions::default()))
             .await?;
 
     Ok(())

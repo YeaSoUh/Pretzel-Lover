@@ -7,8 +7,7 @@ use twilight_model::{
     application::interaction::{
         Interaction,
         application_command::{CommandData, CommandOptionValue},
-    },
-    id::Id,
+    }, channel::message::AllowedMentions, id::Id,
 };
 use twilight_util::builder::embed::EmbedBuilder;
 
@@ -99,7 +98,7 @@ pub async fn run(
             ))
             .validate()?
             .build()])
-        .allowed_mentions(None)
+        .allowed_mentions(Some(&AllowedMentions::default()))
         .await?;
 
     respond(

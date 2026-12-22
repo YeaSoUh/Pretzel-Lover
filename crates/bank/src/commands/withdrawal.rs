@@ -8,12 +8,9 @@ use twilight_model::{
         Interaction,
         application_command::{CommandData, CommandOptionValue},
         message_component::MessageComponentInteractionData,
-    },
-    channel::message::{
-        Component, MessageFlags,
-        component::{ButtonStyle, Container, SeparatorSpacingSize},
-    },
-    id::{Id, marker::UserMarker},
+    }, channel::message::{
+        AllowedMentions, Component, MessageFlags, component::{ButtonStyle, Container, SeparatorSpacingSize},
+    }, id::{Id, marker::UserMarker},
 };
 use twilight_util::builder::message::{
     ActionRowBuilder, ButtonBuilder, ContainerBuilder, SeparatorBuilder, TextDisplayBuilder,
@@ -159,7 +156,7 @@ pub async fn run(
         .create_message(state.configs.logging_channel)
         .flags(MessageFlags::IS_COMPONENTS_V2)
         .components(&[container.into()])
-        .allowed_mentions(None)
+        .allowed_mentions(Some(&AllowedMentions::default()))
         .await?;
 
     Ok(())
@@ -265,7 +262,7 @@ pub async fn pay_button(
         .create_message(state.configs.logging_channel)
         .flags(MessageFlags::IS_COMPONENTS_V2)
         .components(&[container.into()])
-        .allowed_mentions(None)
+        .allowed_mentions(Some(&AllowedMentions::default()))
         .await?;
 
     Ok(())
@@ -391,7 +388,7 @@ pub async fn refund_button(
         .create_message(state.configs.logging_channel)
         .flags(MessageFlags::IS_COMPONENTS_V2)
         .components(&[container.into()])
-        .allowed_mentions(None)
+        .allowed_mentions(Some(&AllowedMentions::default()))
         .await?;
 
     Ok(())
