@@ -120,7 +120,7 @@ pub(crate) enum Salaries {
     RunAt,
 }
 
-#[derive(Debug)]
+#[derive(Debug, PartialEq, Eq)]
 pub enum SalaryState {
     Due,
     Wait(Duration),

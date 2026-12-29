@@ -504,12 +504,12 @@ pub async fn modal(
         .await?;
 
     let container = ContainerBuilder::new()
-            .accent_color(Some(0xE72323))
+            .accent_color(Some(0x09FF00))
             .spoiler(false)
             .component(TextDisplayBuilder::new("# SELL ORDER COMPLETED").build())
             .component(SeparatorBuilder::new().build())
             .component(
-                TextDisplayBuilder::new(format!("Sell order handled by <@{}>\nFrom: <@{}>\nUranium: {}\nMagells received: {}\nRow {} freed", event.author_id().unwrap(), customer, amount_uranium, amount_uranium.checked_div(3).unwrap(), row)).build(),
+                TextDisplayBuilder::new(format!("Sell order handled by <@{}>\nFrom: <@{}>\nUranium: {}\nReceived: {}<:magell:1587552317228585010>\nRow {} freed", event.author_id().unwrap(), customer, amount_uranium, amount_uranium.checked_div(3).unwrap(), row)).build(),
             )
             .build();
     
@@ -566,7 +566,7 @@ fn deposit_container(
     {
         builder = builder.component(
             TextDisplayBuilder::new(format!(
-                "-# Claimed by <@{}>, uranium received: {}, magells paid: {}",
+                "-# Claimed by <@{}>, uranium received: {}, magells paid: {}<:magell:1587552317228585010>",
                 banker_id, uranium, magells
             ))
             .build(),

@@ -2,10 +2,11 @@ use std::sync::Arc;
 
 use common::{AppState, defer, respond};
 use tracing::instrument;
-use twilight_model::application::interaction::{
+use twilight_model::{application::interaction::{
     Interaction,
     application_command::{CommandData, CommandOptionValue},
-};
+}, channel::message::AllowedMentions};
+use twilight_util::builder::embed::EmbedBuilder;
 
 use crate::db::connection::get_bank_account;
 
@@ -55,12 +56,18 @@ pub async fn run(
         }
     };
 
-    respond(
-        state.clone(),
-        &event.token,
-        &format!("Balance of the user is {:#} magells", bank_account.amount),
-    )
-    .await?;
+    let embed_builder = EmbedBuilder::new()
+        .color(0x7404D6)
+        .title("Balance of the user")
+        .description(format!("{:#} <:magell:1587552317228585010>", bank_account.amount));
+
+    state
+        .client
+        .interaction(state.application_id)
+        .create_followup(&event.token)
+        .embeds(&[embed_builder.validate()?.build()])
+        .allowed_mentions(Some(&AllowedMentions::default()))
+        .await?;
 
     Ok(())
 }

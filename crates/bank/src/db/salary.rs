@@ -9,8 +9,7 @@ use crate::db::{
     connection::{
         edit_salary_instruction, get_bank_account, get_coming_salary, remove_salary_instruction,
         transfer_pretzels_instruction,
-    },
-    internal_types::{BankAccount, ComponentV2Logger, DbTransaction, Salary, SalaryState::Wait},
+    }, internal_types::{BankAccount, ComponentV2Logger, DbTransaction, Salary, SalaryState::Wait},
 };
 
 #[instrument(err)]
@@ -20,13 +19,38 @@ pub async fn establish_salaries(state: Arc<AppState>) -> anyhow::Result<()> {
         if let Ok(upcoming_salary_ok) = get_coming_salary().await {
             upcoming_salary_option = upcoming_salary_ok;
         } else {
+            tokio::time::sleep(Duration::from_mins(5)).await;
             continue;
         }
 
         match upcoming_salary_option {
-            Some(upcoming_salary) => {
+            Some(mut upcoming_salary) => {
                 if let Wait(duration) = upcoming_salary.state() {
-                    tokio::time::sleep(duration).await;
+                    let deadline = tokio::time::Instant::now() + duration;
+                    
+                    let work = async {
+                        loop {
+                            tokio::time::sleep(Duration::from_hours(1)).await;
+                            match get_coming_salary().await {
+                                Ok(Some(salary)) => {
+                                    let remaining = deadline.saturating_duration_since(tokio::time::Instant::now());
+                                    if matches!(salary.state(), Wait(d) if d < remaining)
+                                        || !matches!(salary.state(), Wait(_))
+                                    {
+                                        return salary;
+                                    }
+                                }
+                                Ok(None) => {
+                                    tracing::warn!("Didn't get a salary during a secondary check in salary.rs which should be impossible")
+                                }
+                                Err(_) => {}
+                            }
+                        }
+                    };
+                    tokio::select! {
+                        _ = tokio::time::sleep_until(deadline) => {},
+                        salary = work => upcoming_salary = salary
+                    }
                 }
                 let from_account;
                 if let Some(bank_account) = get_bank_account(upcoming_salary.from_account).await? {

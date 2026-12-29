@@ -129,7 +129,7 @@ pub async fn run(
         state.clone(),
         &event.token,
         &format!(
-            "Buy order placed. Charged {} magells for {:#} uranium.",
+            "Buy order placed. Charged {}<:magell:1587552317228585010> for {:#} uranium.",
             amount,
             cash.checked_mul_int(3).unwrap_or(Cash::from_raw(0))
         ),
@@ -147,7 +147,7 @@ pub async fn run(
         .component(TextDisplayBuilder::new("# NEW BUY ORDER").build())
         .component(SeparatorBuilder::new().build())
         .component(
-            TextDisplayBuilder::new(format!("<@{}> placed a buy order: {} uranium for {:#} magells", user_id, cash, cash_magells)).build(),
+            TextDisplayBuilder::new(format!("<@{}> placed a buy order: {} uranium for {:#}<:magell:1587552317228585010>", user_id, cash, cash_magells)).build(),
         )
         .build();
 
@@ -379,7 +379,7 @@ pub async fn refund_button(
         .component(TextDisplayBuilder::new("# BUY ORDER COMPLETED").build())
         .component(SeparatorBuilder::new().build())
         .component(
-            TextDisplayBuilder::new(format!("<@{}> refunded <@{}>: {} uranium/{} magells", author_id, customer, amount, Cash::from_whole(amount as i64).unwrap().checked_mul_int(3).ok_or_else(|| anyhow::anyhow!("overflow"))?)).build(),
+            TextDisplayBuilder::new(format!("<@{}> refunded <@{}>: {} uranium/{}<:magell:1587552317228585010>", author_id, customer, amount, Cash::from_whole(amount as i64).unwrap().checked_mul_int(3).ok_or_else(|| anyhow::anyhow!("overflow"))?)).build(),
         )
         .build();
 

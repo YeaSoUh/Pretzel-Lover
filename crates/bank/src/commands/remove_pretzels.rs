@@ -93,7 +93,7 @@ pub async fn run(
             .title("Magells have disappeared?")
             .color(0xFF0000)
             .description(format!(
-                "By: <@{}>\nRemoved from: <@{}>\nAmount: {}",
+                "By: <@{}>\nRemoved from: <@{}>\nAmount: {}<:magell:1587552317228585010>",
                 author_id, user_id, amount_to_remove
             ))
             .validate()?

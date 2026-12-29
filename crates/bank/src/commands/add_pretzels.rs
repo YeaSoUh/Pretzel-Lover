@@ -102,7 +102,7 @@ pub async fn run(
             .title("Magells have been spawned out of thin air!!!")
             .color(0x02ff00)
             .description(format!(
-                "By: <@{}>\nTo: <@{}>\nAmount: {}",
+                "By: <@{}>\nTo: <@{}>\nAmount: {}<:magell:1587552317228585010>",
                 author_id, user_id, amount_to_add
             ))
             .validate()?
