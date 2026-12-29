@@ -9,7 +9,8 @@ use crate::db::{
     connection::{
         edit_salary_instruction, get_bank_account, get_coming_salary, remove_salary_instruction,
         transfer_pretzels_instruction,
-    }, internal_types::{BankAccount, ComponentV2Logger, DbTransaction, Salary, SalaryState::Wait},
+    },
+    internal_types::{BankAccount, ComponentV2Logger, DbTransaction, Salary, SalaryState::Wait},
 };
 
 #[instrument(err)]
@@ -25,31 +26,32 @@ pub async fn establish_salaries(state: Arc<AppState>) -> anyhow::Result<()> {
 
         match upcoming_salary_option {
             Some(mut upcoming_salary) => {
-                if let Wait(duration) = upcoming_salary.state() {
-                    let deadline = tokio::time::Instant::now() + duration;
-                    
+                while let Wait(duration) = upcoming_salary.state() {
                     let work = async {
                         loop {
                             tokio::time::sleep(Duration::from_hours(1)).await;
                             match get_coming_salary().await {
                                 Ok(Some(salary)) => {
-                                    let remaining = deadline.saturating_duration_since(tokio::time::Instant::now());
-                                    if matches!(salary.state(), Wait(d) if d < remaining)
+                                    if matches!(salary.state(), Wait(_) if salary.run_at < upcoming_salary.run_at)
                                         || !matches!(salary.state(), Wait(_))
                                     {
                                         return salary;
                                     }
                                 }
                                 Ok(None) => {
-                                    tracing::warn!("Didn't get a salary during a secondary check in salary.rs which should be impossible")
+                                    tracing::warn!(
+                                        "Didn't get a salary during a secondary check in salary.rs which should be impossible"
+                                    )
                                 }
                                 Err(_) => {}
                             }
                         }
                     };
                     tokio::select! {
-                        _ = tokio::time::sleep_until(deadline) => {},
-                        salary = work => upcoming_salary = salary
+                        _ = tokio::time::sleep(duration) => break,
+                        salary = work => {
+                            upcoming_salary = salary
+                        }
                     }
                 }
                 let from_account;
