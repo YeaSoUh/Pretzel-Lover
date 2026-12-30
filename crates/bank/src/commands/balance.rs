@@ -2,11 +2,14 @@ use std::sync::Arc;
 
 use common::{AppState, defer, respond};
 use tracing::instrument;
-use twilight_model::{application::interaction::{
-    Interaction,
-    application_command::{CommandData, CommandOptionValue},
-}, channel::message::AllowedMentions};
-use twilight_util::builder::embed::EmbedBuilder;
+use twilight_model::{
+    application::interaction::{
+        Interaction,
+        application_command::{CommandData, CommandOptionValue},
+    },
+    channel::message::{AllowedMentions, MessageFlags},
+};
+use twilight_util::builder::message::{ContainerBuilder, TextDisplayBuilder};
 
 use crate::db::connection::get_bank_account;
 
@@ -56,16 +59,22 @@ pub async fn run(
         }
     };
 
-    let embed_builder = EmbedBuilder::new()
-        .color(0x7404D6)
-        .title("Balance of the user")
-        .description(format!("{:#} <:magell:1587552317228585010>", bank_account.amount));
+    let container_builder = ContainerBuilder::new()
+        .accent_color(Some(0x7404D6))
+        .component(
+            TextDisplayBuilder::new(format!(
+                "## <@{}>'s balance\n## {:#} <:magell:1587552317228585010>",
+                user_id, bank_account.amount
+            ))
+            .build(),
+        );
 
     state
         .client
         .interaction(state.application_id)
         .create_followup(&event.token)
-        .embeds(&[embed_builder.validate()?.build()])
+        .flags(MessageFlags::IS_COMPONENTS_V2)
+        .components(&[container_builder.build().into()])
         .allowed_mentions(Some(&AllowedMentions::default()))
         .await?;
 
