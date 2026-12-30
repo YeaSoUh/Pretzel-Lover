@@ -9,9 +9,12 @@ use twilight_model::{
         application_command::{CommandData, CommandOptionValue},
         message_component::MessageComponentInteractionData,
         modal::{ModalInteractionComponent, ModalInteractionData},
-    }, channel::message::{
-        AllowedMentions, Component, MessageFlags, component::{ButtonStyle, Container, SeparatorSpacingSize, TextInput, TextInputStyle},
-    }, id::{
+    },
+    channel::message::{
+        AllowedMentions, Component, MessageFlags,
+        component::{ButtonStyle, Container, SeparatorSpacingSize, TextInput, TextInputStyle},
+    },
+    id::{
         Id,
         marker::{ChannelMarker, MessageMarker, UserMarker},
     },
@@ -237,7 +240,9 @@ pub async fn run(
             )
             .into(),
         ])
-        .await?.model().await?;
+        .await?
+        .model()
+        .await?;
 
     respond(
         state.clone(),
@@ -262,7 +267,11 @@ pub async fn run(
         .component(TextDisplayBuilder::new("# SELL ORDER PLACED").build())
         .component(SeparatorBuilder::new().build())
         .component(
-            TextDisplayBuilder::new(format!("<@{}> claimed row {} at {}", user_id, bankdata.changed_row, bank)).build(),
+            TextDisplayBuilder::new(format!(
+                "<@{}> claimed row {} at {}",
+                user_id, bankdata.changed_row, bank
+            ))
+            .build(),
         )
         .build();
 
@@ -512,14 +521,14 @@ pub async fn modal(
                 TextDisplayBuilder::new(format!("Sell order handled by <@{}>\nFrom: <@{}>\nUranium: {}\nReceived: {}<:magell:1587552317228585010>\nRow {} freed", event.author_id().unwrap(), customer, amount_uranium, amount_uranium.checked_div(3).unwrap(), row)).build(),
             )
             .build();
-    
-        state
-            .client
-            .create_message(state.configs.logging_channel)
-            .flags(MessageFlags::IS_COMPONENTS_V2)
-            .components(&[container.into()])
-            .allowed_mentions(Some(&AllowedMentions::default()))
-            .await?;
+
+    state
+        .client
+        .create_message(state.configs.logging_channel)
+        .flags(MessageFlags::IS_COMPONENTS_V2)
+        .components(&[container.into()])
+        .allowed_mentions(Some(&AllowedMentions::default()))
+        .await?;
 
     Ok(())
 }

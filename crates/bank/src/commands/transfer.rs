@@ -7,7 +7,8 @@ use twilight_model::{
     application::interaction::{
         Interaction,
         application_command::{CommandData, CommandOptionValue},
-    }, channel::message::{AllowedMentions, MessageFlags},
+    },
+    channel::message::{AllowedMentions, MessageFlags},
 };
 use twilight_util::builder::embed::{EmbedBuilder, EmbedFieldBuilder};
 

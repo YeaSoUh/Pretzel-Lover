@@ -8,9 +8,12 @@ use twilight_model::{
         Interaction,
         application_command::{CommandData, CommandOptionValue},
         message_component::MessageComponentInteractionData,
-    }, channel::message::{
-        AllowedMentions, Component, MessageFlags, component::{ButtonStyle, Container, SeparatorSpacingSize},
-    }, id::{Id, marker::UserMarker},
+    },
+    channel::message::{
+        AllowedMentions, Component, MessageFlags,
+        component::{ButtonStyle, Container, SeparatorSpacingSize},
+    },
+    id::{Id, marker::UserMarker},
 };
 use twilight_util::builder::message::{
     ActionRowBuilder, ButtonBuilder, ContainerBuilder, SeparatorBuilder, TextDisplayBuilder,
@@ -95,7 +98,9 @@ pub async fn run(
     }
 
     let cash = Cash::from_whole(amount).ok_or_else(|| anyhow::anyhow!("overflow"))?;
-    let cash_magells = cash.checked_div_int(3).ok_or_else(|| anyhow::anyhow!("overflow"))?;
+    let cash_magells = cash
+        .checked_div_int(3)
+        .ok_or_else(|| anyhow::anyhow!("overflow"))?;
 
     let bank_account = get_bank_account(user_id)
         .await?
@@ -123,7 +128,9 @@ pub async fn run(
             withdrawal_container(&planet_id, &coordinates, user_id, None, cash, false, false)
                 .into(),
         ])
-        .await?.model().await?;
+        .await?
+        .model()
+        .await?;
 
     respond(
         state.clone(),
@@ -147,7 +154,11 @@ pub async fn run(
         .component(TextDisplayBuilder::new("# NEW BUY ORDER").build())
         .component(SeparatorBuilder::new().build())
         .component(
-            TextDisplayBuilder::new(format!("<@{}> placed a buy order: {} uranium for {:#}<:magell:1587552317228585010>", user_id, cash, cash_magells)).build(),
+            TextDisplayBuilder::new(format!(
+                "<@{}> placed a buy order: {} uranium for {:#}<:magell:1587552317228585010>",
+                user_id, cash, cash_magells
+            ))
+            .build(),
         )
         .build();
 
@@ -253,7 +264,11 @@ pub async fn pay_button(
         .component(TextDisplayBuilder::new("# BUY ORDER COMPLETED").build())
         .component(SeparatorBuilder::new().build())
         .component(
-            TextDisplayBuilder::new(format!("<@{}> paid <@{}>: {} uranium", author_id, customer, amount)).build(),
+            TextDisplayBuilder::new(format!(
+                "<@{}> paid <@{}>: {} uranium",
+                author_id, customer, amount
+            ))
+            .build(),
         )
         .build();
 
@@ -379,7 +394,17 @@ pub async fn refund_button(
         .component(TextDisplayBuilder::new("# BUY ORDER COMPLETED").build())
         .component(SeparatorBuilder::new().build())
         .component(
-            TextDisplayBuilder::new(format!("<@{}> refunded <@{}>: {} uranium/{}<:magell:1587552317228585010>", author_id, customer, amount, Cash::from_whole(amount as i64).unwrap().checked_mul_int(3).ok_or_else(|| anyhow::anyhow!("overflow"))?)).build(),
+            TextDisplayBuilder::new(format!(
+                "<@{}> refunded <@{}>: {} uranium/{}<:magell:1587552317228585010>",
+                author_id,
+                customer,
+                amount,
+                Cash::from_whole(amount as i64)
+                    .unwrap()
+                    .checked_mul_int(3)
+                    .ok_or_else(|| anyhow::anyhow!("overflow"))?
+            ))
+            .build(),
         )
         .build();
 
